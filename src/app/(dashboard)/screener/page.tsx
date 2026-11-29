@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { Suspense } from "react";
+import { Info, Loader2 } from "lucide-react";
 import { fetchStocks } from "@/lib/api";
 import { DIVIDEND_UNIVERSE, fetchTopDividends } from "@/lib/dividends";
 import { SCREENERS, fundamentalScore } from "@/lib/screener";
@@ -8,6 +9,7 @@ import { toRow } from "@/lib/rows";
 import { StockTable } from "@/components/dashboard/StockTable";
 import { DividendFormat, ScoreFormat } from "./formats";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/misc";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import type { TermId } from "@/lib/glossary";
 
@@ -42,37 +44,12 @@ const TAB_TERMS: Record<TabKey, TermId[]> = {
 export default async function ScreenerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: rawTab } = await searchParams;
   const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "all";
-  const stocks = await fetchStocks();
-
-  let title = "Semua Saham";
-  let description = "Seluruh saham BEI yang aktif diperdagangkan. Gunakan filter dan urutan untuk menyaring sendiri.";
-  let ranked = false;
-  let extra: "dividend" | "score" | undefined;
-  let rows;
-
-  if (tab === "all") {
-    rows = stocks.filter((s) => s.volume > 0).map((s) => toRow(s));
-  } else if (tab === "dividend") {
-    const picks = await fetchTopDividends(stocks);
-    title = "Top Dividen";
-    description =
-      `Dividend yield (12 bulan terakhir) tertinggi dari ${DIVIDEND_UNIVERSE} saham berkapitalisasi terbesar dengan nilai transaksi ≥ Rp1 M hari ini. Yield tinggi belum tentu berulang — cek konsistensi riwayat dividennya.`;
-    ranked = true;
-    extra = "dividend";
-    rows = picks.map((p) => toRow(p.stock, Math.round(p.dividendYield * 100) / 100));
-  } else {
-    const def = SCREENERS.find((s) => s.key === tab)!;
-    title = def.title;
-    description = def.description;
-    ranked = true;
-    const result = def.run(stocks).slice(0, 100);
-    if (tab === "fundamental") {
-      extra = "score";
-      rows = result.map((s) => toRow(s, fundamentalScore(s)));
-    } else {
-      rows = result.map((s) => toRow(s));
-    }
-  }
+  const def = SCREENERS.find((s) => s.key === tab);
+  const title = tab === "dividend" ? "Top Dividen" : (def?.title ?? "Semua Saham");
+  const description =
+    tab === "dividend"
+      ? `Dividend yield (12 bulan terakhir) tertinggi dari ${DIVIDEND_UNIVERSE} saham berkapitalisasi terbesar dengan nilai transaksi ≥ Rp1 M hari ini. Yield tinggi belum tentu berulang — cek konsistensi riwayat dividennya.`
+      : (def?.description ?? "Seluruh saham BEI yang aktif diperdagangkan. Gunakan filter dan urutan untuk menyaring sendiri.");
 
   return (
     <div className="space-y-5">
@@ -115,13 +92,61 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
         </div>
       </div> */}
 
-      {extra === "dividend" ? (
-        <DividendFormat rows={rows} />
-      ) : extra === "score" ? (
-        <ScoreFormat rows={rows} />
-      ) : (
-        <StockTable key={tab} rows={rows} ranked={ranked} />
+      {/* Judul & tab tampil langsung; tabel di-stream. key={tab} agar skeleton muncul lagi saat pindah tab
+          (Top Dividen butuh fundamental ±150 saham dari Yahoo, bisa beberapa detik saat cache kosong). */}
+      <Suspense key={tab} fallback={<TableSkeleton note={tab === "dividend" ? `Menghitung dividend yield ${DIVIDEND_UNIVERSE} saham…` : undefined} />}>
+        <ScreenerResults tab={tab} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** Data tabel per tab. Dipisah dari halaman agar bisa dibungkus Suspense. */
+async function ScreenerResults({ tab }: { tab: TabKey }) {
+  const stocks = await fetchStocks();
+  if (tab === "all") return <StockTable key={tab} rows={stocks.filter((s) => s.volume > 0).map((s) => toRow(s))} ranked={false} />;
+  if (tab === "dividend") {
+    const picks = await fetchTopDividends(stocks);
+    return <DividendFormat rows={picks.map((p) => toRow(p.stock, Math.round(p.dividendYield * 100) / 100))} />;
+  }
+  const result = SCREENERS.find((s) => s.key === tab)!.run(stocks).slice(0, 100);
+  if (tab === "fundamental") return <ScoreFormat rows={result.map((s) => toRow(s, fundamentalScore(s)))} />;
+  return <StockTable key={tab} rows={result.map((s) => toRow(s))} ranked />;
+}
+
+/** Skeleton menyerupai StockTable: baris filter + header tabel + baris data. */
+function TableSkeleton({ note }: { note?: string }) {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Memuat data screener">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Skeleton className="h-10 flex-1" />
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Skeleton className="h-10 sm:w-40" />
+          <Skeleton className="h-10 sm:w-40" />
+        </div>
+      </div>
+      {note && (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" aria-hidden /> {note}
+        </p>
       )}
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <Skeleton className="h-10 rounded-none" />
+        <div className="divide-y">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4 px-4 py-3">
+              <Skeleton className="h-4 w-6" />
+              <div className="flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-3 w-40 max-w-full" />
+              </div>
+              <Skeleton className="hidden h-4 w-20 sm:block" />
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-6 w-14" />
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
