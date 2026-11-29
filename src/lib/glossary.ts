@@ -348,6 +348,18 @@ const TERMS = {
     ],
     related: ["volume", "saham-gorengan"],
   },
+  aqs: {
+    term: "AQS",
+    aliases: ["Accumulation Quality Score", "Skor kualitas akumulasi"],
+    category: "perdagangan",
+    short: "Skor 0–100 seberapa kuat dan konsisten pola akumulasi dari data harga & volume harian. Bukan bukti aktivitas bandar.",
+    body: [
+      "AQS menggabungkan enam komponen: akumulasi volume, perilaku harga-volume, konsentrasi broker, arus asing, free float & likuiditas, dan konfirmasi multi-hari. Komponen yang datanya tidak tersedia tidak dihitung sebagai nol, melainkan dikeluarkan dari perhitungan.",
+      "Coverage menunjukkan berapa persen bobot komponen yang datanya tersedia. Di bawah 50% skor tidak ditampilkan; 50–69% ditandai skor sementara.",
+      "Skor tinggi tidak menghapus risiko. Selalu cek flag risiko seperti likuiditas rendah atau free float kecil, karena saham seperti ini sulit dijual saat dibutuhkan.",
+    ],
+    related: ["akumulasi", "volume", "free-float"],
+  },
 
   // ── Risiko & jebakan ──────────────────────────────────────
   fomo: {

@@ -11,6 +11,7 @@ import { entrySignal } from "@/lib/entrySignal";
 import { EntrySignalCard } from "@/components/stock/EntrySignalCard";
 import { strategyFit } from "@/lib/strategyFit";
 import { phaseFlag } from "@/lib/phaseFlag";
+import { accumulationQualityScore } from "@/lib/aqs";
 import { fomoDetector } from "@/lib/fomoDetector";
 import { detectSuspension } from "@/lib/suspension";
 import { Suspense } from "react";
@@ -71,6 +72,8 @@ export default async function StockDetailPage({ params }: Props) {
   const fits = strategyFit(stock, fundamentals, tech, signal);
   const flag = phaseFlag(stock, fundamentals, history);
   const fomo = fomoDetector(stock, history, signal);
+  // EOD only: abaikan candle intraday setelah tanggal penutupan Pasardana.
+  const aqs = accumulationQualityScore({ candles: history, freeFloat: stock.freeFloat, asOf: closing.lastDate });
   const suspension = detectSuspension(stock, history);
   const bedahCtx = bedahContext(stock, all, history);
   const bedahRules = bedahData(stock, fundamentals, bedahCtx);
@@ -271,7 +274,7 @@ export default async function StockDetailPage({ params }: Props) {
         </div>
 
         <div className="space-y-5">
-          <EntrySignalCard signal={signal} fits={fits} flag={flag} fomo={fomo} />
+          <EntrySignalCard signal={signal} fits={fits} flag={flag} fomo={fomo} aqs={aqs} />
 
           {/* Analisa teknikal */}
           <Card>

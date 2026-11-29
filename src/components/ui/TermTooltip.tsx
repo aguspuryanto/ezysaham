@@ -28,6 +28,38 @@ export function TermTooltip({
   className?: string;
 }) {
   const t = GLOSSARY[term];
+  return (
+    <InfoTip
+      title={t.term}
+      subtitle={t.aliases?.[0]}
+      body={t.short}
+      href={`/glosarium#${t.id}`}
+      icon={icon}
+      className={className}
+    >
+      {children ?? t.term}
+    </InfoTip>
+  );
+}
+
+/** Tooltip dengan isi bebas (bukan dari glosarium), perilaku sama dengan TermTooltip. */
+export function InfoTip({
+  title,
+  subtitle,
+  body,
+  href,
+  children,
+  icon = false,
+  className,
+}: {
+  title: string;
+  subtitle?: string;
+  body: ReactNode;
+  href?: string;
+  children?: ReactNode;
+  icon?: boolean;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
@@ -106,7 +138,7 @@ export function TermTooltip({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-haspopup="dialog"
-        aria-label={icon ? `Apa itu ${t.term}?` : undefined}
+        aria-label={icon ? `Apa itu ${title}?` : undefined}
         onClick={(e) => {
           // Tooltip bisa berada di dalam baris/kartu yang bisa diklik
           e.stopPropagation();
@@ -127,7 +159,7 @@ export function TermTooltip({
           className,
         )}
       >
-        {icon ? <CircleHelp className="size-3.5" aria-hidden /> : (children ?? t.term)}
+        {icon ? <CircleHelp className="size-3.5" aria-hidden /> : (children ?? title)}
       </button>
       {open &&
         createPortal(
@@ -135,24 +167,22 @@ export function TermTooltip({
             ref={panelRef}
             id={panelId}
             role="dialog"
-            aria-label={t.term}
+            aria-label={title}
             style={{ position: "fixed", ...style }}
             onPointerEnter={hoverOpen}
             onPointerLeave={hoverClose}
             className="z-50 rounded-xl border bg-card p-3.5 text-left text-sm font-normal text-card-foreground normal-case shadow-lg"
           >
             <p className="font-semibold">
-              {t.term}
-              {t.aliases?.[0] && <span className="font-normal text-muted-foreground"> · {t.aliases[0]}</span>}
+              {title}
+              {subtitle && <span className="font-normal text-muted-foreground"> · {subtitle}</span>}
             </p>
-            <p className="mt-1 leading-relaxed text-muted-foreground">{t.short}</p>
-            <Link
-              href={`/glosarium#${t.id}`}
-              onClick={close}
-              className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
-            >
-              Selengkapnya di glosarium →
-            </Link>
+            <div className="mt-1 leading-relaxed text-muted-foreground">{body}</div>
+            {href && (
+              <Link href={href} onClick={close} className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
+                Selengkapnya di glosarium →
+              </Link>
+            )}
           </div>,
           document.body,
         )}

@@ -1,11 +1,12 @@
-import { ChevronDown, CircleAlert, CircleCheck, CircleMinus, CircleX, Crosshair, Flag, Siren, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, CircleMinus, CircleX, Crosshair, Flag, Gauge, Siren, TriangleAlert } from "lucide-react";
 import type { FomoResult } from "@/lib/fomoDetector";
 import type { PhaseCriterion, PhaseFlag, PhaseStatus } from "@/lib/phaseFlag";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CheckStatus, EntrySignal, Verdict } from "@/lib/entrySignal";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { TermTooltip } from "@/components/ui/TermTooltip";
+import { InfoTip, TermTooltip } from "@/components/ui/TermTooltip";
+import { AQS_COMPONENT_INFO, type AqsConfidence, type AqsResult } from "@/lib/aqs";
 import type { StrategyFit } from "@/lib/strategyFit";
 import { StrategyFitBadges } from "./StrategyFitBadges";
 
@@ -118,6 +119,113 @@ function PhaseFlagBox({ flag }: { flag: PhaseFlag }) {
   );
 }
 
+const AQS_CONFIDENCE_LABEL: Record<AqsConfidence, string> = { HIGH: "Tinggi", MEDIUM: "Sedang", LOW: "Rendah" };
+
+function aqsTone(score: number) {
+  if (score >= 65) return { text: "text-up", bar: "bg-up" };
+  if (score >= 50) return { text: "text-warn", bar: "bg-warn" };
+  return { text: "text-down", bar: "bg-down" };
+}
+
+/** Accumulation Quality Score: ringkas di baris atas, rincian 6 komponen saat dibuka. */
+function AqsBox({ aqs }: { aqs: AqsResult }) {
+  const tone = aqs.score != null ? aqsTone(aqs.score) : null;
+  return (
+    <details className="group rounded-xl border px-4 py-3 text-xs">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-2">
+          <Gauge className="size-4 shrink-0 text-primary" />
+          <TermTooltip term="aqs" className="text-sm font-bold">AQS</TermTooltip>
+          {aqs.score != null ? (
+            <span className={cn("truncate text-sm font-bold", tone!.text)}>
+              <span className="tabular-nums">{aqs.score}</span> · {aqs.category}
+              {aqs.display === "provisional" && <span className="font-normal text-muted-foreground"> (sementara)</span>}
+            </span>
+          ) : (
+            <span className="text-sm font-semibold text-muted-foreground">Data belum cukup</span>
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums">
+          <InfoTip
+            title="Coverage & keyakinan data"
+            body={
+              <>
+                Coverage {aqs.coverage}% = bobot komponen yang datanya tersedia. Keyakinan data{" "}
+                {AQS_CONFIDENCE_LABEL[aqs.dataConfidence].toLowerCase()} — dinilai dari coverage, panjang riwayat
+                harga, dan ketersediaan free float.
+              </>
+            }
+          >
+            {aqs.coverage}% · {AQS_CONFIDENCE_LABEL[aqs.dataConfidence]}
+          </InfoTip>
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
+
+      <p className="mt-2 text-foreground">{aqs.summary}</p>
+      {aqs.riskFlags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {aqs.riskFlags.map((f) => (
+            <span key={f} className="inline-flex items-center gap-1 rounded-full bg-down-soft px-2 py-0.5 text-down">
+              <TriangleAlert className="size-3" /> {f}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <ul className="mt-3 space-y-2">
+        {aqs.components.map((c) => {
+          const info = AQS_COMPONENT_INFO[c.key];
+          return (
+            <li key={c.key} className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1 font-medium text-foreground">
+                  {c.label}
+                  <span className="font-normal text-muted-foreground">({c.weight})</span>
+                  <InfoTip icon title={info.label} body={info.info} />
+                </span>
+                <span className={cn("tabular-nums", c.score != null ? aqsTone(c.score).text : "text-muted-foreground")}>
+                  {c.score != null ? c.score : "Data tidak tersedia"}
+                </span>
+              </div>
+              {c.score != null && (
+                <>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className={cn("h-full rounded-full", aqsTone(c.score).bar)} style={{ width: `${c.score}%` }} />
+                  </div>
+                  <p className="text-muted-foreground">{c.explanation}</p>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        Data EOD per {aqs.asOf ?? "—"} · metodologi v{aqs.methodologyVersion}. AQS adalah indikator kuantitatif pola
+        harga-volume, bukan kepastian aktivitas bandar.
+        {aqs.limitations.length > 0 && (
+          <>
+            {" "}
+            <InfoTip
+              title="Keterbatasan data"
+              body={
+                <ul className="list-disc space-y-1 pl-4">
+                  {aqs.limitations.map((l) => (
+                    <li key={l}>{l}</li>
+                  ))}
+                </ul>
+              }
+            >
+              Keterbatasan data
+            </InfoTip>
+          </>
+        )}
+      </p>
+    </details>
+  );
+}
+
 /** Peringatan saat harga sudah terlalu tinggi atau bergerak terlalu cepat. */
 function FomoDetectorList({ fomo }: { fomo: FomoResult }) {
   return (
@@ -157,11 +265,13 @@ export function EntrySignalCard({
   fits,
   flag,
   fomo,
+  aqs,
 }: {
   signal: EntrySignal;
   fits?: StrategyFit[];
   flag?: PhaseFlag;
   fomo?: FomoResult | null;
+  aqs?: AqsResult;
 }) {
   const { title, style } = headline(signal);
 
@@ -200,6 +310,8 @@ export function EntrySignalCard({
         )}
 
         {flag && <PhaseFlagBox flag={flag} />}
+
+        {aqs && <AqsBox aqs={aqs} />}
 
         {/* {fomo && fomo.checked > 0 && <FomoDetectorList fomo={fomo} />} */}
 
