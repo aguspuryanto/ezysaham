@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import { ArrowLeft, Layers, LineChart } from "lucide-react";
-import { fetchFundamentals, fetchHistory, fetchQuotes, fetchStock, fetchStocks, withQuotes } from "@/lib/api";
+import { fetchFundamentals, fetchHistory, fetchMonthlyCloses, fetchQuotes, fetchStock, fetchStocks, periodReturns, withQuotes } from "@/lib/api";
 import { summarizeTechnicals } from "@/lib/indicators";
 import { capTier, fundamentalScore } from "@/lib/screener";
 import { fairValues } from "@/lib/valuation";
@@ -65,11 +65,12 @@ export default async function StockDetailPage({ params }: Props) {
   const symbol = raw.toUpperCase();
   if (!/^[A-Z0-9]{2,8}$/.test(symbol)) notFound();
 
-  const [all, history, fundamentals, quotes] = await Promise.all([
+  const [all, history, fundamentals, quotes, monthly] = await Promise.all([
     fetchStocks(),
     fetchHistory(symbol, "1y"),
     fetchFundamentals(symbol),
     fetchQuotes([symbol]).catch(() => []),
+    fetchMonthlyCloses(symbol),
   ]);
   const closing = all.find((s) => s.symbol === symbol);
   if (!closing) notFound();
@@ -78,6 +79,7 @@ export default async function StockDetailPage({ params }: Props) {
   const [stock] = withQuotes([closing], quotes);
   const isLive = quotes.length > 0;
 
+  const returns = periodReturns(stock, monthly, history);
   const tech = summarizeTechnicals(history);
   const score = fundamentalScore(stock);
   const tier = capTier(stock.marketCap);
@@ -120,8 +122,8 @@ export default async function StockDetailPage({ params }: Props) {
       {/* 4–5. Chart (area utama) + skenario harga */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="min-w-0 space-y-3 p-4 sm:p-5 lg:col-span-2">
-          <SectionHeading icon={LineChart} title="Chart Harga" description="Candlestick harian dengan volume, moving average, RSI & MACD." />
-          <StockChartPanel symbol={stock.symbol} initialData={history} initialRange="1y" />
+          <SectionHeading icon={LineChart} title="Chart Harga" description="Intraday 1–5 hari atau candlestick harian dengan volume, moving average, RSI & MACD." />
+          <StockChartPanel symbol={stock.symbol} initialData={history} initialRange="1y" returns={returns} />
         </Card>
         <TradingPlanCard signal={signal} price={stock.price} fits={fits} invalidation={verdict.invalidation} />
       </div>

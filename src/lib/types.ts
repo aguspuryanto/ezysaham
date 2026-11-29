@@ -100,6 +100,30 @@ export interface Fundamentals {
   fetchedAt: string | null;
 }
 
+/** Harga per menit satu sesi bursa (WIB). time = detik unix yang sudah digeser ke WIB. */
+export interface IntradaySeries {
+  date: string;
+  endDate: string;
+  interval: string;
+  prevClose: number | null;
+  price: number | null;
+  points: { time: number; value: number; volume: number }[];
+}
+
+/** Return satu periode untuk baris kinerja di bawah chart. range = rentang chart yang terkait (bisa diklik). */
+export interface PeriodReturn {
+  label: string;
+  value: number | null;
+  range?: ChartRange;
+  note?: string;
+}
+
+/** Intraday: "1d" (per menit) & "5d" (per 5 menit). */
+export type IntradayRange = "1d" | "5d";
+
+/** Rentang chart: intraday 1/5 hari, "1mo" = candle harian dengan tampilan 1 bulan, sisanya candle harian. */
+export type ChartRange = IntradayRange | "1mo" | HistoryRange;
+
 export type HistoryRange = "3mo" | "6mo" | "1y" | "2y" | "5y";
 
 export const HISTORY_RANGES: { value: HistoryRange; label: string }[] = [

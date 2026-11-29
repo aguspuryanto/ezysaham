@@ -1,7 +1,7 @@
 import "server-only";
-import type { Candle, Fundamentals, HistoryRange, MarketIndex, RawStock, Stock } from "./types";
+import type { Candle, Fundamentals, HistoryRange, IntradayRange, IntradaySeries, MarketIndex, PeriodReturn, RawStock, Stock } from "./types";
 import { fetchPasardanaStocks } from "./sources/pasardana";
-import { fetchYahooChart, fetchYahooFundamentals } from "./sources/yahoo";
+import { fetchYahooChart, fetchYahooFundamentals, fetchYahooIntraday, fetchYahooMonthly } from "./sources/yahoo";
 
 /*
  * Semua data diambil langsung dari sumber aslinya (Pasardana & Yahoo Finance),
@@ -137,4 +137,56 @@ export async function fetchMarketIndex(symbol: string, name: string, range = "6m
     low: chart.dayLow,
     points: chart.bars.map((b) => ({ time: b.date, value: b.close })),
   };
+}
+
+/** Harga intraday 1 hari (per menit) atau 5 hari (per 5 menit) dari Yahoo, tertunda ±10 mnt. Cache 60 detik. */
+export async function fetchIntraday(symbol: string, range: IntradayRange = "1d"): Promise<IntradaySeries | null> {
+  return fetchYahooIntraday(symbol.toUpperCase(), range, 60);
+}
+
+export type MonthlyClose = { date: string; close: number };
+
+/** Penutupan bulanan sepanjang data (Yahoo, disesuaikan stock split). Cache 6 jam. */
+export async function fetchMonthlyCloses(symbol: string): Promise<MonthlyClose[]> {
+  return fetchYahooMonthly(symbol.toUpperCase()).catch(() => []);
+}
+
+/**
+ * Return per periode di bawah chart. 1 hari, 1 bulan s/d 1 tahun & YTD dari Pasardana (sama dengan
+ * angka di halaman lain); 5 hari dari candle harian Yahoo (sama dengan chart 5H); 5 & 10 tahun serta sepanjang data dari penutupan bulanan Yahoo (cache 6 jam).
+ * Return harga saja, belum termasuk dividen.
+ */
+export function periodReturns(stock: Stock, monthly: MonthlyClose[], daily: Candle[] = []): PeriodReturn[] {
+  const price = stock.price;
+  // 5 hari dari candle harian (penutupan 5 hari bursa sebelum candle terakhir), sama dengan
+  // acuan chart 5H. OneWeek Pasardana memakai titik awal berbeda sehingga angkanya tidak cocok.
+  const base5 = daily.length > 5 ? daily[daily.length - 6].close : null;
+  const week = base5 && price ? (price / base5 - 1) * 100 : stock.returns.week;
+  const since = (years: number): number | null => {
+    if (!monthly.length || !price) return null;
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - years);
+    const target = d.toISOString().slice(0, 10);
+    // Data harus menjangkau titik awal periode (toleransi 1 bulan), kalau tidak periode itu tidak tersedia.
+    if (monthly[0].date > target && (new Date(monthly[0].date).getTime() - d.getTime()) / 86_400_000 > 31) return null;
+    const base = [...monthly].reverse().find((m) => m.date <= target) ?? monthly[0];
+    return (price / base.close - 1) * 100;
+  };
+  const first = monthly[0];
+  return [
+    { label: "1 hari", value: stock.change, range: "1d" },
+    { label: "5 hari", value: week, range: "5d" },
+    { label: "1 bulan", value: stock.returns.month, range: "1mo" },
+    { label: "3 bulan", value: stock.returns.threeMonth, range: "3mo" },
+    { label: "6 bulan", value: stock.returns.sixMonth, range: "6mo" },
+    { label: "YTD", value: stock.returns.ytd },
+    { label: "1 tahun", value: stock.returns.year, range: "1y" },
+    { label: "5 tahun", value: since(5), range: "5y" },
+    { label: "10 tahun", value: since(10) },
+    {
+      label: "Sepanjang data",
+      value: first && price ? (price / first.close - 1) * 100 : null,
+      note: first ? `Sejak ${first.date.slice(0, 4)}` : undefined,
+    },
+  ];
 }

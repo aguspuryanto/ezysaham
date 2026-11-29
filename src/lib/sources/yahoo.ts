@@ -89,6 +89,87 @@ export async function fetchYahooChart(code: string, range: string, revalidate = 
   };
 }
 
+export interface YahooIntraday {
+  /** Tanggal sesi pertama (YYYY-MM-DD, WIB) */
+  date: string;
+  /** Tanggal sesi terakhir (sama dengan date untuk 1 hari) */
+  endDate: string;
+  /** Interval bar: "1m" (1 hari) atau "5m" (5 hari) */
+  interval: string;
+  prevClose: number | null;
+  price: number | null;
+  /** time = detik unix yang sudah digeser ke waktu bursa (WIB), agar sumbu chart tampil jam lokal */
+  points: { time: number; value: number; volume: number }[];
+}
+
+/**
+ * Harga intraday (tertunda ±10 mnt): sesi terakhir per menit ("1d") atau 5 sesi terakhir per
+ * 5 menit ("5d"). Saat bursa tutup, Yahoo mengembalikan sesi terakhir. Bar tanpa transaksi
+ * (null, mis. istirahat siang) dibuang. prevClose = penutupan hari bursa sebelum sesi pertama.
+ */
+export async function fetchYahooIntraday(code: string, range: "1d" | "5d" = "1d", revalidate = 60): Promise<YahooIntraday | null> {
+  const symbol = yahooSymbol(code);
+  const interval = range === "5d" ? "5m" : "1m";
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`;
+  let payload: any;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, next: { revalidate } });
+    if (!res.ok) return null;
+    payload = await res.json();
+  } catch {
+    return null;
+  }
+  const result = payload?.chart?.result?.[0];
+  if (!result) return null;
+  const meta = result.meta ?? {};
+  const gmt: number = meta.gmtoffset ?? 0;
+  const ts: number[] = result.timestamp ?? [];
+  const q = result.indicators?.quote?.[0] ?? {};
+  const points: YahooIntraday["points"] = [];
+  for (let i = 0; i < ts.length; i++) {
+    const c = q.close?.[i];
+    if (c == null || !Number.isFinite(c)) continue;
+    points.push({ time: ts[i] + gmt, value: c, volume: q.volume?.[i] ?? 0 });
+  }
+  if (!points.length) return null;
+  const date = toDateString(ts[0], gmt);
+  let prevClose: number | null = meta.chartPreviousClose ?? meta.previousClose ?? null;
+  if (range === "5d") {
+    // Untuk range=5d, chartPreviousClose Yahoo berisi penutupan sesi PERTAMA di rentang (bukan sesi
+    // sebelumnya). Ambil penutupan harian terakhir sebelum sesi pertama sebagai acuan yang benar.
+    const daily = await fetchYahooChart(code, "1mo", revalidate * 10);
+    const before = daily?.bars.filter((b) => b.date < date).at(-1);
+    prevClose = before?.close ?? null;
+  }
+  return {
+    date,
+    endDate: toDateString(ts[ts.length - 1], gmt),
+    interval,
+    prevClose,
+    price: meta.regularMarketPrice ?? points.at(-1)!.value,
+    points,
+  };
+}
+
+/** Penutupan bulanan sepanjang data Yahoo (sudah disesuaikan stock split). Untuk return jangka panjang. */
+export async function fetchYahooMonthly(code: string, revalidate = 21600): Promise<{ date: string; close: number }[]> {
+  const symbol = yahooSymbol(code);
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=max&interval=1mo`;
+  let payload: any;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, next: { revalidate } });
+    if (!res.ok) return [];
+    payload = await res.json();
+  } catch {
+    return [];
+  }
+  const result = payload?.chart?.result?.[0];
+  const ts: number[] = result?.timestamp ?? [];
+  const closes: (number | null)[] = result?.indicators?.quote?.[0]?.close ?? [];
+  const gmt: number = result?.meta?.gmtoffset ?? 0;
+  return ts.flatMap((t, i) => (closes[i] != null && closes[i]! > 0 ? [{ date: toDateString(t, gmt), close: closes[i]! }] : []));
+}
+
 // ---------------- Fundamental (quoteSummary) ----------------
 
 interface YahooSession {

@@ -24,6 +24,8 @@ export interface CandlestickChartProps {
   showVolume?: boolean;
   pane?: IndicatorPane;
   height?: number;
+  /** Tampilkan hanya N candle terakhir (sisanya bisa digeser); indikator tetap dihitung dari seluruh data. */
+  visibleBars?: number;
 }
 
 const COLORS = {
@@ -43,6 +45,7 @@ export default function CandlestickChart({
   showVolume = true,
   pane = "rsi",
   height = 420,
+  visibleBars,
 }: CandlestickChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -148,7 +151,11 @@ export default function CandlestickChart({
       panes[1].setStretchFactor(1);
     }
 
-    chart.timeScale().fitContent();
+    if (visibleBars && data.length > visibleBars) {
+      chart.timeScale().setVisibleLogicalRange({ from: data.length - visibleBars - 0.5, to: data.length + 1 });
+    } else {
+      chart.timeScale().fitContent();
+    }
 
     const ro = new ResizeObserver(([entry]) => {
       chart.applyOptions({ width: Math.floor(entry.contentRect.width) });
@@ -160,7 +167,7 @@ export default function CandlestickChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [series, data.length, dark, height, pane, showSma20, showSma50, showVolume]);
+  }, [series, data.length, dark, height, pane, showSma20, showSma50, showVolume, visibleBars]);
 
   return <div ref={ref} className="w-full" style={{ height }} />;
 }

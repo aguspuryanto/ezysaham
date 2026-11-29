@@ -12,7 +12,6 @@ import { GLOSSARY } from "@/lib/glossary";
 import { formatDate, formatNumber, formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { TermTooltip } from "@/components/ui/TermTooltip";
-import { ChangeText } from "@/components/dashboard/ChangeText";
 import { AqsBox, FomoDetectorList, FundamentalChecklist, PhaseFlagBox, TimingNotes } from "../SignalBlocks";
 import { DividendCalculator } from "../DividendCalculator";
 import { EmptyState } from "./ui";
@@ -241,27 +240,10 @@ export function TechnicalPanel({
       </div>
 
       <div className="space-y-6">
-        <Group title="Kinerja harga">
-          <div className="grid grid-cols-3 gap-3 pt-1 text-sm">
-            {(
-              [
-                ["1 Mg", stock.returns.week],
-                ["1 Bln", stock.returns.month],
-                ["3 Bln", stock.returns.threeMonth],
-                ["6 Bln", stock.returns.sixMonth],
-                ["YTD", stock.returns.ytd],
-                ["1 Thn", stock.returns.year],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k}>
-                <p className="text-xs text-muted-foreground">{k}</p>
-                <ChangeText value={v} digits={1} className="font-semibold" />
-              </div>
-            ))}
-          </div>
+        <Group title="Rentang 52 minggu">
           {range52 != null && (
-            <div className="pt-3">
-              <p className="mb-1.5 text-xs text-muted-foreground">Posisi di rentang 52 minggu</p>
+            <div className="pt-1">
+              <p className="mb-1.5 text-xs text-muted-foreground">Posisi harga sekarang di antara terendah & tertinggi setahun. Return per periode ada di bawah chart.</p>
               <div className="relative h-2 rounded-full bg-gradient-to-r from-down/60 via-warn/60 to-up/60">
                 <span
                   className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-foreground"

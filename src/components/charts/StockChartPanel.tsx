@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ChevronDown, Info, RefreshCw, SlidersHorizontal } from "lucide-react";
-import { HISTORY_RANGES, type Candle, type HistoryRange } from "@/lib/types";
+import { HISTORY_RANGES, type Candle, type ChartRange, type HistoryRange, type IntradayRange, type IntradaySeries, type PeriodReturn } from "@/lib/types";
+import { formatDate, formatNumber, formatPrice } from "@/lib/format";
 import { Skeleton } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import type { IndicatorPane } from "./CandlestickChart";
@@ -12,6 +13,22 @@ const CandlestickChart = dynamic(() => import("./CandlestickChart"), {
   ssr: false,
   loading: () => <Skeleton className="h-[420px] w-full" />,
 });
+const IntradayChart = dynamic(() => import("./IntradayChart"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-[420px] w-full" />,
+});
+
+const RANGES: { value: ChartRange; label: string; title?: string }[] = [
+  { value: "1d", label: "1H", title: "Intraday 1 hari (per menit, tertunda ±10 mnt)" },
+  { value: "5d", label: "5H", title: "Intraday 5 hari bursa (per 5 menit, tertunda ±10 mnt)" },
+  { value: "1mo", label: "1B", title: "Candle harian 1 bulan terakhir" },
+  ...HISTORY_RANGES,
+];
+
+/** 1 bulan ≈ 22 hari bursa. Data diambil 3 bulan agar SMA & RSI sudah terbentuk di awal tampilan. */
+const MONTH_BARS = 22;
+const isIntradayRange = (r: ChartRange): r is IntradayRange => r === "1d" || r === "5d";
+const fetchRange = (r: Exclude<ChartRange, IntradayRange>): HistoryRange => (r === "1mo" ? "3mo" : r);
 
 const PANES: { value: IndicatorPane; label: string; help: string }[] = [
   { value: "rsi", label: "RSI", help: "RSI (14) mengukur kekuatan kenaikan vs penurunan. >70 jenuh beli (overbought), <30 jenuh jual (oversold)." },
@@ -23,13 +40,18 @@ export function StockChartPanel({
   symbol,
   initialData,
   initialRange,
+  returns,
 }: {
   symbol: string;
   initialData: Candle[];
   initialRange: HistoryRange;
+  /** Return per periode di bawah chart; periode yang punya `range` bisa diklik untuk mengganti chart. */
+  returns?: PeriodReturn[];
 }) {
-  const [range, setRange] = useState<HistoryRange>(initialRange);
+  const [range, setRange] = useState<ChartRange>(initialRange);
   const [data, setData] = useState<Candle[]>(initialData);
+  const [intraday, setIntraday] = useState<IntradaySeries | null>(null);
+  const intradayCache = useRef(new Map<IntradayRange, IntradaySeries>());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pane, setPane] = useState<IndicatorPane>("rsi");
@@ -37,21 +59,37 @@ export function StockChartPanel({
   const [sma50, setSma50] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const cache = useRef(new Map<HistoryRange, Candle[]>([[initialRange, initialData]]));
+  const isIntraday = isIntradayRange(range);
 
   useEffect(() => {
-    const cached = cache.current.get(range);
-    if (cached) {
-      setData(cached);
-      return;
+    setError(null);
+    if (isIntradayRange(range)) {
+      const cached = intradayCache.current.get(range);
+      // Sembunyikan data rentang intraday lain agar tidak tampil sesaat dengan keterangan yang salah
+      setIntraday(cached ?? null);
+      if (cached) return;
+    } else {
+      const cached = cache.current.get(fetchRange(range));
+      if (cached) {
+        setData(cached);
+        return;
+      }
     }
     const ctrl = new AbortController();
     setLoading(true);
-    setError(null);
-    fetch(`/api/stocks/${symbol}/history?range=${range}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<Candle[]>) : Promise.reject(new Error("Gagal memuat chart"))))
+    const url = isIntradayRange(range)
+      ? `/api/stocks/${symbol}/intraday?range=${range}`
+      : `/api/stocks/${symbol}/history?range=${fetchRange(range)}`;
+    fetch(url, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(isIntradayRange(range) ? "Data intraday tidak tersedia" : "Gagal memuat chart"))))
       .then((d) => {
-        cache.current.set(range, d);
-        setData(d);
+        if (isIntradayRange(range)) {
+          intradayCache.current.set(range, d as IntradaySeries);
+          setIntraday(d as IntradaySeries);
+        } else {
+          cache.current.set(fetchRange(range), d as Candle[]);
+          setData(d as Candle[]);
+        }
       })
       .catch((e) => {
         if (e.name !== "AbortError") setError(e.message);
@@ -62,17 +100,19 @@ export function StockChartPanel({
 
   const paneDef = PANES.find((p) => p.value === pane);
   const activeCount = [sma20, sma50, pane !== "none"].filter(Boolean).length;
+  const dayChange = intraday?.prevClose && intraday.price != null ? (intraday.price / intraday.prevClose - 1) * 100 : null;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-lg border bg-muted/50 p-0.5" role="group" aria-label="Rentang waktu">
-          {HISTORY_RANGES.map((r) => (
+          {RANGES.map((r) => (
             <button
               key={r.value}
               type="button"
               onClick={() => setRange(r.value)}
               aria-pressed={range === r.value}
+              title={r.title}
               className={cn(
                 "min-h-8 rounded-md px-3 text-xs font-semibold transition-colors",
                 range === r.value ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
@@ -82,43 +122,77 @@ export function StockChartPanel({
             </button>
           ))}
         </div>
-        <IndicatorMenu
-          count={activeCount}
-          sma20={sma20}
-          sma50={sma50}
-          pane={pane}
-          onSma20={() => setSma20((v) => !v)}
-          onSma50={() => setSma50((v) => !v)}
-          onPane={setPane}
-        />
+        {!isIntraday && (
+          <IndicatorMenu
+            count={activeCount}
+            sma20={sma20}
+            sma50={sma50}
+            pane={pane}
+            onSma20={() => setSma20((v) => !v)}
+            onSma50={() => setSma50((v) => !v)}
+            onPane={setPane}
+          />
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="Indikator aktif">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-3 rounded-sm bg-up/40" aria-hidden /> Volume
-        </span>
-        {sma20 && (
+      {isIntraday ? (
+        <p className="text-xs text-muted-foreground">
+          {intraday ? (
+            <>
+              {intraday.date === intraday.endDate
+                ? `Harga per menit sesi ${formatDate(intraday.date)} · penutupan sebelumnya ${formatPrice(intraday.prevClose)}`
+                : `Harga per 5 menit, ${formatDate(intraday.date)} – ${formatDate(intraday.endDate)} · penutupan sebelum periode ${formatPrice(intraday.prevClose)}`}
+              {dayChange != null && (
+                <span className={cn("ml-1 font-semibold", dayChange >= 0 ? "text-up" : "text-down")}>
+                  ({dayChange >= 0 ? "+" : ""}
+                  {formatNumber(dayChange, 2)}%)
+                </span>
+              )}{" "}
+              · tertunda ±10 mnt
+            </>
+          ) : (
+            range === "5d" ? "Harga per 5 menit, 5 hari bursa terakhir." : "Harga per menit sesi bursa terakhir."
+          )}
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="Indikator aktif">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-amber-500" aria-hidden /> SMA20
+            <span className="h-2 w-3 rounded-sm bg-up/40" aria-hidden /> Volume
           </span>
-        )}
-        {sma50 && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded bg-blue-500" aria-hidden /> SMA50
-          </span>
-        )}
-        {pane !== "none" && <span>Panel bawah: {paneDef?.label}</span>}
-      </div>
+          {sma20 && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-3 rounded bg-amber-500" aria-hidden /> SMA20
+            </span>
+          )}
+          {sma50 && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-3 rounded bg-blue-500" aria-hidden /> SMA50
+            </span>
+          )}
+          {pane !== "none" && <span>Panel bawah: {paneDef?.label}</span>}
+        </div>
+      )}
 
       <div className="relative">
-        {data.length > 0 ? (
-          <CandlestickChart data={data} pane={pane} showSma20={sma20} showSma50={sma50} />
+        {isIntraday ? (
+          intraday ? (
+            <IntradayChart
+              data={intraday}
+              baseLabel={intraday.date === intraday.endDate ? "Penutupan sebelumnya" : "Penutupan sebelum periode"}
+            />
+          ) : (
+            <div className="grid h-[420px] place-items-center rounded-lg bg-muted/40 text-sm text-muted-foreground">
+              {loading ? "Memuat chart intraday…" : "Data intraday tidak tersedia."}
+            </div>
+          )
+        ) : data.length > 0 ? (
+          <CandlestickChart data={data} pane={pane} showSma20={sma20} showSma50={sma50} visibleBars={range === "1mo" ? MONTH_BARS : undefined} />
         ) : (
           <div className="grid h-[420px] place-items-center rounded-lg bg-muted/40 text-sm text-muted-foreground">
             {loading ? "Memuat chart…" : "Data historis tidak tersedia."}
           </div>
         )}
-        {loading && data.length > 0 && (
+        {loading && (isIntraday ? intraday : data.length > 0) && (
           <div className="absolute top-2 left-2 flex items-center gap-1.5 rounded-md bg-card/90 px-2 py-1 text-xs shadow">
             <RefreshCw className="size-3 animate-spin" /> Memuat…
           </div>
@@ -137,11 +211,53 @@ export function StockChartPanel({
         )}
       </div>
 
-      {paneDef && pane !== "none" && (
+      {!isIntraday && paneDef && pane !== "none" && (
         <p className="flex gap-2 text-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" /> {paneDef.help}
         </p>
       )}
+
+      {returns && returns.length > 0 && <ReturnsRow returns={returns} active={range} onSelect={setRange} />}
+    </div>
+  );
+}
+
+/** Baris return per periode (gaya TradingView). Periode dengan rentang chart bisa diklik. */
+function ReturnsRow({ returns, active, onSelect }: { returns: PeriodReturn[]; active: ChartRange; onSelect: (r: ChartRange) => void }) {
+  return (
+    <div className="border-t pt-3">
+      <ul className="grid grid-cols-3 gap-1 sm:grid-cols-5" aria-label="Return per periode">
+        {returns.map((r) => {
+          const tone = r.value == null ? "text-muted-foreground" : r.value > 0 ? "text-up" : r.value < 0 ? "text-down" : "text-foreground";
+          const body = (
+            <>
+              <span className="block text-xs text-muted-foreground">{r.label}</span>
+              <span className={cn("block text-sm font-semibold tabular-nums", tone)}>
+                {r.value == null ? "—" : `${r.value > 0 ? "+" : ""}${formatNumber(r.value, 2)}%`}
+              </span>
+              {r.note && <span className="block text-[10px] text-muted-foreground">{r.note}</span>}
+            </>
+          );
+          return (
+            <li key={r.label}>
+              {r.range ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect(r.range!)}
+                  aria-pressed={active === r.range}
+                  title={`Tampilkan chart ${r.label}`}
+                  className={cn("w-full rounded-lg px-2 py-1.5 text-center transition-colors hover:bg-muted", active === r.range && "bg-muted")}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div className="px-2 py-1.5 text-center">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="pt-1.5 text-[11px] text-muted-foreground">Return harga, belum termasuk dividen. Klik periode bertanda untuk mengganti chart.</p>
     </div>
   );
 }
