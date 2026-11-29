@@ -9,6 +9,7 @@ import { fairValues } from "@/lib/valuation";
 import { isHsc } from "@/lib/hsc";
 import { entrySignal } from "@/lib/entrySignal";
 import { EntrySignalCard } from "@/components/stock/EntrySignalCard";
+import { DividendCalculator } from "@/components/stock/DividendCalculator";
 import { strategyFit } from "@/lib/strategyFit";
 import { phaseFlag } from "@/lib/phaseFlag";
 import { accumulationQualityScore } from "@/lib/aqs";
@@ -364,7 +365,7 @@ export default async function StockDetailPage({ params }: Props) {
                   <div className="grid grid-cols-3 gap-3 text-sm">
                     <Metric label="Yield" term="dividend-yield" value={`${formatNumber(fundamentals.dividendYield, 2)}%`} />
                     <Metric label="Payout" term="payout-ratio" value={fundamentals.payoutRatio == null ? "-" : `${formatNumber(fundamentals.payoutRatio, 0)}%`} />
-                    <Metric label="DPS (TTM)" term="dps" value={formatNumber(fundamentals.dividendPerShare, 0)} />
+                    <Metric label="DPS (TTM)" term="dps" value={fundamentals.dividendPerShare == null ? "-" : formatNumber(fundamentals.dividendPerShare, fundamentals.dividendPerShare % 1 ? 2 : 0)} />
                   </div>
                   {fundamentals.dividendHistory.length > 0 && (
                     <ul className="divide-y text-sm">
@@ -375,6 +376,9 @@ export default async function StockDetailPage({ params }: Props) {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {fundamentals.dividendPerShare != null && fundamentals.dividendPerShare > 0 && (
+                    <DividendCalculator dps={fundamentals.dividendPerShare} price={stock.price} />
                   )}
                 </>
               ) : (

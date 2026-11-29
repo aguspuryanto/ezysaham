@@ -190,6 +190,17 @@ async function fetchDividendHistory(code: string): Promise<{ date: string; amoun
 }
 
 /**
+ * DPS 12 bulan terakhir dari riwayat pembagian dividen. trailingAnnualDividendRate Yahoo
+ * sering bernilai 0 untuk saham BEI meski riwayatnya ada, jadi riwayat didahulukan.
+ * null bila tidak ada pembagian dalam 12 bulan terakhir.
+ */
+function ttmDividend(history: { date: string; amount: number }[]): number | null {
+  const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+  const sum = history.filter((d) => d.date >= since && d.amount > 0).reduce((t, d) => t + d.amount, 0);
+  return sum > 0 ? Math.round(sum * 100) / 100 : null;
+}
+
+/**
  * Dividen & rasio neraca untuk satu saham. null = data tidak tersedia (bukan nol).
  * Catatan skema Yahoo: dividendYield/payoutRatio/profitMargins/*Growth berupa pecahan,
  * sedangkan debtToEquity (sudah %) dan currentRatio (sudah x) tidak.
@@ -222,11 +233,12 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
     if (!result) return null;
     const sd = result.summaryDetail;
     const fd = result.financialData;
+    const dividendHistory = await historyPromise;
     return {
       dividendYield: pct(raw(sd?.dividendYield)),
       payoutRatio: pct(raw(sd?.payoutRatio)),
-      dividendPerShare: raw(sd?.trailingAnnualDividendRate),
-      dividendHistory: await historyPromise,
+      dividendPerShare: ttmDividend(dividendHistory) ?? raw(sd?.trailingAnnualDividendRate),
+      dividendHistory,
       der: raw(fd?.debtToEquity),
       currentRatio: raw(fd?.currentRatio),
       netMargin: pct(raw(fd?.profitMargins)),
