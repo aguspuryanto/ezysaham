@@ -1,5 +1,5 @@
 import { Coins } from "lucide-react";
-import { fetchTopDividends } from "@/lib/dividends";
+import { DIVIDEND_UNIVERSE, fetchTopDividends } from "@/lib/dividends";
 import { formatNumber } from "@/lib/format";
 import type { Stock } from "@/lib/types";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -13,7 +13,7 @@ export async function DividendCard({ stocks }: { stocks: Stock[] }) {
     <ScreenerCard
       title="Top Dividen"
       icon={<Coins className="size-4 text-warn" />}
-      description="Dividend yield tertinggi dari 40 saham berkapitalisasi terbesar."
+      description={`Dividend yield tertinggi dari ${DIVIDEND_UNIVERSE} saham berkapitalisasi terbesar.`}
       href="/screener?tab=dividend"
       rows={picks.map((p) => ({
         stock: p.stock,

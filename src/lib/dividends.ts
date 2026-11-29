@@ -16,14 +16,19 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T)
   return results;
 }
 
+/** Jumlah saham berkapitalisasi terbesar yang diperiksa yield-nya. */
+export const DIVIDEND_UNIVERSE = 150;
+/** Nilai transaksi minimal hari ini (Rp) agar saham sepi tidak masuk daftar. */
+export const DIVIDEND_MIN_VALUE = 1e9;
+
 /**
  * Daftar saham tidak menyertakan dividend yield, jadi kita ambil fundamental
- * untuk N saham berkapitalisasi terbesar (di-cache 6 jam per saham) lalu
- * urutkan berdasarkan yield. Paralel dibatasi agar tidak kena rate limit Yahoo.
+ * untuk N saham berkapitalisasi terbesar yang cukup likuid (di-cache 6 jam per saham)
+ * lalu urutkan berdasarkan yield. Paralel dibatasi agar tidak kena rate limit Yahoo.
  */
-export async function fetchTopDividends(stocks: Stock[], universe = 40): Promise<DividendPick[]> {
+export async function fetchTopDividends(stocks: Stock[], universe = DIVIDEND_UNIVERSE): Promise<DividendPick[]> {
   const candidates = [...stocks]
-    .filter((s) => s.volume > 0)
+    .filter((s) => s.volume > 0 && s.value >= DIVIDEND_MIN_VALUE)
     .sort((a, b) => b.marketCap - a.marketCap)
     .slice(0, universe);
 

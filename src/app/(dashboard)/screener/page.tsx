@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Info } from "lucide-react";
 import { fetchStocks } from "@/lib/api";
-import { fetchTopDividends } from "@/lib/dividends";
+import { DIVIDEND_UNIVERSE, fetchTopDividends } from "@/lib/dividends";
 import { SCREENERS, fundamentalScore } from "@/lib/screener";
 import { toRow } from "@/lib/rows";
 import { StockTable } from "@/components/dashboard/StockTable";
@@ -56,7 +56,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
     const picks = await fetchTopDividends(stocks);
     title = "Top Dividen";
     description =
-      "Dividend yield (12 bulan terakhir) tertinggi dari 40 saham berkapitalisasi terbesar. Yield tinggi belum tentu berulang — cek konsistensi riwayat dividennya.";
+      `Dividend yield (12 bulan terakhir) tertinggi dari ${DIVIDEND_UNIVERSE} saham berkapitalisasi terbesar dengan nilai transaksi ≥ Rp1 M hari ini. Yield tinggi belum tentu berulang — cek konsistensi riwayat dividennya.`;
     ranked = true;
     extra = "dividend";
     rows = picks.map((p) => toRow(p.stock, Math.round(p.dividendYield * 100) / 100));
