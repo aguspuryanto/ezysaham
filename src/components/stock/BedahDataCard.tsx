@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CircleAlert, CircleCheck, Info, ScanSearch, Sparkles, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleAlert, CircleCheck, Info, ScanSearch, Sparkles, TriangleAlert } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/misc";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -36,7 +36,7 @@ export function BedahDataCard({ symbol, result, asOf }: { symbol: string; result
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <ScanSearch className="size-4 text-primary" /> Bedah Data {symbol}
+          <ScanSearch className="size-4 text-primary" /> Analisis Mendalam · Bedah Data {symbol}
           {ai && (
             <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/10 px-1.5 py-0.5 text-xs font-medium text-violet-600 dark:text-violet-400">
               <Sparkles className="size-3" aria-hidden /> AI
@@ -44,33 +44,37 @@ export function BedahDataCard({ symbol, result, asOf }: { symbol: string; result
           )}
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">
-          Membaca angka-angka di atas: mana yang janggal, apakah harga sejalan dengan kinerja, dan sinyal risiko apa yang perlu diwaspadai.
+          Penjelasan naratif: data yang janggal, apakah harga sejalan dengan kinerja, dan sinyal risiko. Buka bagian yang ingin dibaca.
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
-        {sections.map((sec, i) => (
-          <section key={sec.key} aria-labelledby={`bedah-${sec.key}`}>
-            <h3 id={`bedah-${sec.key}`} className="flex items-center gap-2 text-sm font-semibold">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs tabular-nums">{i + 1}</span>
-              {sec.title}
-            </h3>
-            <ul className="mt-2 space-y-2">
-              {sec.points.map((p) => {
-                const t = TONE[p.tone];
-                const Icon = t.icon;
-                return (
-                  <li key={p.text} className="flex gap-2.5 text-sm leading-relaxed">
-                    <Icon className={cn("mt-0.5 size-4 shrink-0", t.className)} aria-label={t.label} />
-                    <p className="text-muted-foreground">
-                      {p.lead && <span className={cn("font-semibold", t.className)}>{p.lead}: </span>}
-                      {p.text}
-                    </p>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <div className="divide-y rounded-xl border">
+          {sections.map((sec, i) => (
+            <details key={sec.key} open={i === 0} className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs tabular-nums">{i + 1}</span>
+                <span id={`bedah-${sec.key}`} className="flex-1">{sec.title}</span>
+                <span className="text-xs font-normal text-muted-foreground">{sec.points.length} poin</span>
+                <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <ul className="space-y-2 px-4 pb-4" aria-labelledby={`bedah-${sec.key}`}>
+                {sec.points.map((p) => {
+                  const t = TONE[p.tone];
+                  const Icon = t.icon;
+                  return (
+                    <li key={p.text} className="flex gap-2.5 text-sm leading-relaxed">
+                      <Icon className={cn("mt-0.5 size-4 shrink-0", t.className)} aria-label={t.label} />
+                      <p className="text-muted-foreground">
+                        {p.lead && <span className={cn("font-semibold", t.className)}>{p.lead}: </span>}
+                        {p.text}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ))}
+        </div>
         <ShareActions
           title={`Bedah Data ${symbol} — EzySaham`}
           text={toPlainText(symbol, sections, asOf)}
@@ -107,7 +111,7 @@ export function BedahDataSkeleton({ symbol }: { symbol: string }) {
     <Card aria-busy="true">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <ScanSearch className="size-4 text-primary" /> Bedah Data {symbol}
+          <ScanSearch className="size-4 text-primary" /> Analisis Mendalam · Bedah Data {symbol}
         </CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">Menyusun narasi dari data terbaru…</p>
       </CardHeader>

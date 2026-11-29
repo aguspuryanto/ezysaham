@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { Info, RefreshCw } from "lucide-react";
+import { ChevronDown, Info, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { HISTORY_RANGES, type Candle, type HistoryRange } from "@/lib/types";
 import { Skeleton } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
@@ -35,6 +35,7 @@ export function StockChartPanel({
   const [pane, setPane] = useState<IndicatorPane>("rsi");
   const [sma20, setSma20] = useState(true);
   const [sma50, setSma50] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const cache = useRef(new Map<HistoryRange, Candle[]>([[initialRange, initialData]]));
 
   useEffect(() => {
@@ -57,9 +58,10 @@ export function StockChartPanel({
       })
       .finally(() => setLoading(false));
     return () => ctrl.abort();
-  }, [range, symbol]);
+  }, [range, symbol, attempt]);
 
-  const help = PANES.find((p) => p.value === pane)?.help;
+  const paneDef = PANES.find((p) => p.value === pane);
+  const activeCount = [sma20, sma50, pane !== "none"].filter(Boolean).length;
 
   return (
     <div className="space-y-3">
@@ -72,7 +74,7 @@ export function StockChartPanel({
               onClick={() => setRange(r.value)}
               aria-pressed={range === r.value}
               className={cn(
-                "rounded-md px-3 py-1 text-xs font-semibold transition-colors",
+                "min-h-8 rounded-md px-3 text-xs font-semibold transition-colors",
                 range === r.value ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -80,16 +82,32 @@ export function StockChartPanel({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5 text-xs">
-          <Toggle active={sma20} onClick={() => setSma20((v) => !v)} color="bg-amber-500">SMA20</Toggle>
-          <Toggle active={sma50} onClick={() => setSma50((v) => !v)} color="bg-blue-500">SMA50</Toggle>
-          <span className="mx-1 h-4 w-px bg-border" />
-          {PANES.map((p) => (
-            <Toggle key={p.value} active={pane === p.value} onClick={() => setPane(p.value)}>
-              {p.label}
-            </Toggle>
-          ))}
-        </div>
+        <IndicatorMenu
+          count={activeCount}
+          sma20={sma20}
+          sma50={sma50}
+          pane={pane}
+          onSma20={() => setSma20((v) => !v)}
+          onSma50={() => setSma50((v) => !v)}
+          onPane={setPane}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="Indikator aktif">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3 rounded-sm bg-up/40" aria-hidden /> Volume
+        </span>
+        {sma20 && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-3 rounded bg-amber-500" aria-hidden /> SMA20
+          </span>
+        )}
+        {sma50 && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0.5 w-3 rounded bg-blue-500" aria-hidden /> SMA50
+          </span>
+        )}
+        {pane !== "none" && <span>Panel bawah: {paneDef?.label}</span>}
       </div>
 
       <div className="relative">
@@ -105,41 +123,100 @@ export function StockChartPanel({
             <RefreshCw className="size-3 animate-spin" /> Memuat…
           </div>
         )}
-        {error && <p className="mt-2 text-sm text-down">{error}</p>}
+        {error && (
+          <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-down">
+            {error}
+            <button
+              type="button"
+              onClick={() => setAttempt((n) => n + 1)}
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border px-2 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              <RefreshCw className="size-3" /> Coba lagi
+            </button>
+          </div>
+        )}
       </div>
 
-      {help && (
+      {paneDef && pane !== "none" && (
         <p className="flex gap-2 text-xs text-muted-foreground">
-          <Info className="mt-0.5 size-3.5 shrink-0" /> {help}
+          <Info className="mt-0.5 size-3.5 shrink-0" /> {paneDef.help}
         </p>
       )}
     </div>
   );
 }
 
-function Toggle({
-  active,
-  onClick,
-  children,
-  color,
+/** Popover indikator: overlay di grafik harga dipisah dari osilator di panel bawah. */
+function IndicatorMenu({
+  count,
+  sma20,
+  sma50,
+  pane,
+  onSma20,
+  onSma50,
+  onPane,
 }: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  color?: string;
+  count: number;
+  sma20: boolean;
+  sma50: boolean;
+  pane: IndicatorPane;
+  onSma20: () => void;
+  onSma50: () => void;
+  onPane: (p: IndicatorPane) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-medium transition-colors",
-        active ? "border-primary/40 bg-primary/10 text-foreground" : "text-muted-foreground hover:text-foreground",
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium hover:bg-muted"
+      >
+        <SlidersHorizontal className="size-3.5" aria-hidden /> Indikator
+        <span className="rounded bg-primary/10 px-1.5 text-primary tabular-nums">{count}</span>
+        <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Pilih indikator" className="absolute right-0 z-30 mt-1.5 w-60 rounded-xl border bg-card p-3 text-sm shadow-lg">
+          <fieldset>
+            <legend className="mb-1 text-xs font-semibold text-muted-foreground">Overlay di grafik harga</legend>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={sma20} onChange={onSma20} className="accent-primary" />
+              <span className="h-0.5 w-3 rounded bg-amber-500" aria-hidden /> SMA 20
+            </label>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2">
+              <input type="checkbox" checked={sma50} onChange={onSma50} className="accent-primary" />
+              <span className="h-0.5 w-3 rounded bg-blue-500" aria-hidden /> SMA 50
+            </label>
+          </fieldset>
+          <fieldset className="mt-2 border-t pt-2">
+            <legend className="mb-1 pt-2 text-xs font-semibold text-muted-foreground">Osilator (panel bawah)</legend>
+            {PANES.map((p) => (
+              <label key={p.value} className="flex min-h-9 cursor-pointer items-center gap-2">
+                <input type="radio" name="chart-pane" checked={pane === p.value} onChange={() => onPane(p.value)} className="accent-primary" />
+                {p.value === "none" ? "Tanpa panel bawah" : p.label}
+              </label>
+            ))}
+          </fieldset>
+        </div>
       )}
-    >
-      {color && <span className={cn("size-2 rounded-full", color, !active && "opacity-40")} />}
-      {children}
-    </button>
+    </div>
   );
 }

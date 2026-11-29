@@ -360,6 +360,72 @@ const TERMS = {
     ],
     related: ["akumulasi", "volume", "free-float"],
   },
+  eps: {
+    term: "EPS",
+    aliases: ["Earnings per Share", "Laba per saham"],
+    category: "kinerja",
+    short: "Laba bersih perusahaan dibagi jumlah saham beredar: berapa rupiah laba yang dihasilkan tiap lembar saham.",
+    body: [
+      "EPS yang naik dari tahun ke tahun menandakan laba per lembar saham bertumbuh. EPS negatif berarti perusahaan sedang rugi.",
+      "EPS dipakai untuk menghitung PER (harga ÷ EPS). Di EzySaham, EPS diturunkan dari harga dan PER terakhir.",
+    ],
+    related: ["per", "roe"],
+  },
+  "moving-average": {
+    term: "Moving average",
+    aliases: ["SMA", "MA20", "MA50"],
+    category: "perdagangan",
+    short: "Rata-rata harga penutupan beberapa hari terakhir, dipakai untuk melihat arah tren harga.",
+    body: [
+      "SMA20 adalah rata-rata harga 20 hari bursa, SMA50 rata-rata 50 hari. Harga di atas SMA20 dan SMA20 di atas SMA50 umumnya dibaca sebagai tren naik.",
+      "Moving average bergerak lambat dan selalu tertinggal dari harga. Gunakan sebagai gambaran arah, bukan sinyal pasti.",
+    ],
+    related: ["rsi", "momentum"],
+  },
+  rsi: {
+    term: "RSI",
+    aliases: ["Relative Strength Index"],
+    category: "perdagangan",
+    short: "Mengukur kekuatan pergerakan harga dalam skala 0–100. Di atas 70 jenuh beli, di bawah 30 jenuh jual.",
+    body: [
+      "RSI membandingkan besar kenaikan dan penurunan harga 14 hari terakhir. RSI tinggi berarti kenaikan sudah kencang dan berpotensi koreksi; RSI rendah berarti penurunan sudah dalam.",
+      "Saham dengan tren kuat bisa bertahan lama di area jenuh beli. Jangan memakai RSI sendirian sebagai alasan membeli atau menjual.",
+    ],
+    related: ["macd", "moving-average", "fomo"],
+  },
+  macd: {
+    term: "MACD",
+    aliases: ["Moving Average Convergence Divergence"],
+    category: "perdagangan",
+    short: "Selisih dua rata-rata harga (EMA 12 & 26) untuk melihat perubahan momentum.",
+    body: [
+      "Saat garis MACD memotong garis sinyal ke atas (golden cross), momentum mulai menguat. Saat memotong ke bawah (death cross), momentum melemah.",
+      "Histogram MACD positif berarti momentum naik lebih kuat dari biasanya, negatif berarti melemah.",
+    ],
+    related: ["rsi", "moving-average"],
+  },
+  "foreign-flow": {
+    term: "Foreign flow",
+    aliases: ["Arus dana asing", "Net foreign buy/sell"],
+    category: "perdagangan",
+    short: "Aktivitas beli dan jual investor asing pada suatu saham dalam periode tertentu.",
+    body: [
+      "Net foreign buy berarti investor asing membeli lebih banyak daripada menjual. Arus asing yang konsisten sering diperhatikan karena dananya besar.",
+      "Foreign flow bukan bukti arah harga. Investor asing juga bisa keliru, dan dana domestik bisa bergerak berlawanan.",
+    ],
+    related: ["broker-summary", "akumulasi"],
+  },
+  "broker-summary": {
+    term: "Broker summary",
+    aliases: ["Bandarmologi", "Ringkasan broker"],
+    category: "perdagangan",
+    short: "Ringkasan broker mana yang paling banyak membeli dan menjual suatu saham.",
+    body: [
+      "Broker summary dipakai untuk melihat apakah pembelian terkonsentrasi di segelintir broker. Konsentrasi tinggi sering dibaca sebagai tanda akumulasi.",
+      "Broker bukan pemilik saham: satu broker mewakili banyak nasabah. Jadi konsentrasi broker bukan bukti siapa pembeli sebenarnya.",
+    ],
+    related: ["foreign-flow", "akumulasi"],
+  },
 
   // ── Risiko & jebakan ──────────────────────────────────────
   fomo: {
