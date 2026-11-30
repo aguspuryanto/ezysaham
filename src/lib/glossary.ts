@@ -360,6 +360,18 @@ const TERMS = {
     ],
     related: ["akumulasi", "volume", "free-float"],
   },
+  qls: {
+    term: "QLS",
+    aliases: ["Quality Liquidity Score", "Skor kualitas & likuiditas"],
+    category: "risiko",
+    short: "Skor 0–100 dari 4 lapisan: kualitas bisnis, likuiditas & integritas, risiko FOMO, dan kualitas setup entry. Bukan probabilitas untung.",
+    body: [
+      "QLS menyaring saham bertahap: Quality (30%), Liquidity & Integrity (30%), Anti-FOMO (20%), dan Technical Entry Quality (20%). Saham yang gagal syarat wajib (hard gate), misalnya likuiditas di bawah ambang atau indikasi suspensi, tidak akan lolos walau skornya tinggi.",
+      "Data yang tidak tersedia (misalnya opini audit atau bid-ask spread) tidak dihitung sebagai nol, melainkan dikeluarkan dari perhitungan dan ditandai N/A.",
+      "QLS membantu menghindari saham bermasalah dan mengejar harga. Skor ini belum divalidasi dengan backtest, jadi bukan jaminan kinerja.",
+    ],
+    related: ["aqs", "fomo", "nilai-transaksi", "free-float"],
+  },
   eps: {
     term: "EPS",
     aliases: ["Earnings per Share", "Laba per saham"],

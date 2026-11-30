@@ -13,7 +13,7 @@ import {
   type Time,
 } from "lightweight-charts";
 import type { Candle } from "@/lib/types";
-import { macdSeries, rsiSeries, smaSeries, toLine } from "@/lib/indicators";
+import { emaSeries, macdSeries, rsiSeries, smaSeries, toLine } from "@/lib/indicators";
 
 export type IndicatorPane = "none" | "rsi" | "macd";
 
@@ -24,6 +24,11 @@ export interface CandlestickChartProps {
   showVolume?: boolean;
   pane?: IndicatorPane;
   height?: number;
+  showEma20?: boolean;
+  showEma50?: boolean;
+  showEma200?: boolean;
+  /** Garis horizontal support/resistance */
+  levels?: { price: number; label: string; kind: "support" | "resistance" }[];
   /** Tampilkan hanya N candle terakhir (sisanya bisa digeser); indikator tetap dihitung dari seluruh data. */
   visibleBars?: number;
 }
@@ -33,6 +38,9 @@ const COLORS = {
   down: "#dc2626",
   sma20: "#f59e0b",
   sma50: "#3b82f6",
+  ema20: "#ec4899",
+  ema50: "#14b8a6",
+  ema200: "#64748b",
   rsi: "#8b5cf6",
   macd: "#3b82f6",
   signal: "#f97316",
@@ -46,6 +54,10 @@ export default function CandlestickChart({
   pane = "rsi",
   height = 420,
   visibleBars,
+  showEma20 = false,
+  showEma50 = false,
+  showEma200 = false,
+  levels,
 }: CandlestickChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -64,6 +76,9 @@ export default function CandlestickChart({
       })),
       sma20: toLine(data, smaSeries(closes, 20)),
       sma50: toLine(data, smaSeries(closes, 50)),
+      ema20: toLine(data, emaSeries(closes, 20)),
+      ema50: toLine(data, emaSeries(closes, 50)),
+      ema200: toLine(data, emaSeries(closes, 200)),
       rsi: toLine(data, rsiSeries(closes, 14)),
       macd: toLine(data, macd.macd),
       signal: toLine(data, macd.signal),
@@ -132,6 +147,25 @@ export default function CandlestickChart({
       chart.addSeries(LineSeries, { ...lineOpts, color: COLORS.sma50 }).setData(series.sma50 as { time: Time; value: number }[]);
     }
 
+    const emas = [
+      [showEma20, series.ema20, COLORS.ema20],
+      [showEma50, series.ema50, COLORS.ema50],
+      [showEma200, series.ema200, COLORS.ema200],
+    ] as const;
+    for (const [on, pts, color] of emas) {
+      if (on && pts.length) chart.addSeries(LineSeries, { ...lineOpts, lineWidth: 1, color, lineStyle: LineStyle.Solid }).setData(pts as { time: Time; value: number }[]);
+    }
+    for (const l of levels ?? []) {
+      candles.createPriceLine({
+        price: l.price,
+        color: l.kind === "support" ? COLORS.up : COLORS.down,
+        lineStyle: LineStyle.Dashed,
+        lineWidth: 1,
+        axisLabelVisible: true,
+        title: l.label,
+      });
+    }
+
     if (pane === "rsi") {
       const rsi = chart.addSeries(LineSeries, { color: COLORS.rsi, lineWidth: 2, priceLineVisible: false }, 1);
       rsi.setData(series.rsi as { time: Time; value: number }[]);
@@ -167,7 +201,7 @@ export default function CandlestickChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [series, data.length, dark, height, pane, showSma20, showSma50, showVolume, visibleBars]);
+  }, [series, data.length, dark, height, pane, showSma20, showSma50, showVolume, visibleBars, showEma20, showEma50, showEma200, levels]);
 
   return <div ref={ref} className="w-full" style={{ height }} />;
 }

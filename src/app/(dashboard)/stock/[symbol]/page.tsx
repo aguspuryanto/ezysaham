@@ -15,6 +15,7 @@ import { accumulationQualityScore } from "@/lib/aqs";
 import { fomoDetector } from "@/lib/fomoDetector";
 import { detectSuspension } from "@/lib/suspension";
 import { riskProfile, stockVerdict } from "@/lib/stockVerdict";
+import { analyzeQls } from "@/lib/qls";
 import { bedahContext, bedahData, type BedahContext, type BedahSection } from "@/lib/bedahData";
 import { getBedahNarrative } from "@/lib/bedahAi";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
@@ -32,6 +33,7 @@ import { QuickMetrics } from "@/components/stock/detail/QuickMetrics";
 import { TradingPlanCard } from "@/components/stock/detail/TradingPlanCard";
 import { AnalysisTabs } from "@/components/stock/detail/AnalysisTabs";
 import { RiskAnalysis } from "@/components/stock/detail/RiskAnalysis";
+import { QlsPanel } from "@/components/quality/QlsPanel";
 import { SectionHeading } from "@/components/stock/detail/ui";
 import {
   AccumulationPanel,
@@ -101,6 +103,8 @@ export default async function StockDetailPage({ params }: Props) {
   };
   const anomalyFallback = anomalyRules(closing, fundamentals, anomalyCtx);
   const verdict = stockVerdict({ signal, tech, flag, fomo, aqs, report: anomalyFallback });
+  // QLS memakai data penutupan (EOD), bukan harga intraday.
+  const qls = analyzeQls(closing, fundamentals, history, { asOf: closing.lastDate });
   const risks = riskProfile({ stock, signal, tech, flag, fomo, report: anomalyFallback, avgValue20: anomalyCtx.avgValue20 });
 
   return (
@@ -141,6 +145,7 @@ export default async function StockDetailPage({ params }: Props) {
               },
               { key: "teknikal", label: "Teknikal", content: <TechnicalPanel stock={stock} tech={tech} signal={signal} fomo={fomo} /> },
               { key: "akumulasi", label: "Akumulasi", content: <AccumulationPanel aqs={aqs} flag={flag} /> },
+              { key: "qls", label: "QLS & Entry", content: <QlsPanel result={qls} price={stock.price} /> },
               { key: "dividen", label: "Dividen", content: <DividendPanel fundamentals={fundamentals} price={stock.price} /> },
               { key: "berita", label: "Berita & Aksi Korporasi", content: <NewsPanel symbol={stock.symbol} suspension={suspension} /> },
             ]}

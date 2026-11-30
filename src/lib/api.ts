@@ -62,9 +62,9 @@ export async function fetchStock(symbol: string): Promise<Stock | null> {
   return all.find((s) => s.symbol === symbol.toUpperCase()) ?? null;
 }
 
-/** OHLCV harian (Yahoo). Cache 10 menit. */
-export async function fetchHistory(symbol: string, range: HistoryRange = "1y"): Promise<Candle[]> {
-  const chart = await fetchYahooChart(symbol.toUpperCase(), range, 600);
+/** OHLCV harian (Yahoo). Cache default 10 menit; screening EOD memakai cache lebih lama. */
+export async function fetchHistory(symbol: string, range: HistoryRange = "1y", revalidate = 600): Promise<Candle[]> {
+  const chart = await fetchYahooChart(symbol.toUpperCase(), range, revalidate);
   return (chart?.bars ?? []).map((b) => ({
     time: b.date,
     open: b.open,

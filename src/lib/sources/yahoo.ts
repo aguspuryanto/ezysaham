@@ -248,6 +248,18 @@ export interface YahooFundamentals {
   netMargin: number | null;
   revenueGrowth: number | null;
   earningsGrowth: number | null;
+  /** Arus kas operasi TTM (mata uang laporan, bisa USD untuk emiten tertentu) */
+  operatingCashflow: number | null;
+  /** EPS 12 bulan terakhir (mata uang laporan) */
+  trailingEps: number | null;
+  /** Akhir kuartal laporan terakhir (YYYY-MM-DD) */
+  mostRecentQuarter: string | null;
+  /** Akhir tahun buku terakhir (YYYY-MM-DD) */
+  lastFiscalYearEnd: string | null;
+  /** Porsi saham dimiliki orang dalam/pengendali (%) */
+  heldInsiders: number | null;
+  /** Pendapatan & laba bersih tahunan, urut naik (maks. 4 tahun) */
+  yearly: { year: number; revenue: number | null; earnings: number | null }[];
 }
 
 /** Riwayat dividen 5 tahun (endpoint chart, tanpa crumb). */
@@ -296,7 +308,7 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
     let res: Response;
     try {
       res = await fetch(
-        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=summaryDetail,financialData&crumb=${encodeURIComponent(session.crumb)}`,
+        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=summaryDetail,financialData,defaultKeyStatistics,earnings&crumb=${encodeURIComponent(session.crumb)}`,
         { headers: { "User-Agent": USER_AGENT, Cookie: session.cookie }, next: { revalidate: 21600 } },
       );
     } catch {
@@ -314,7 +326,13 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
     if (!result) return null;
     const sd = result.summaryDetail;
     const fd = result.financialData;
+    const ks = result.defaultKeyStatistics;
     const dividendHistory = await historyPromise;
+    const yearly = ((result.earnings?.financialsChart?.yearly ?? []) as any[])
+      // Nilai tepat 0 di data tahunan Yahoo adalah data kosong (mis. DSSA), bukan pendapatan/laba nol.
+      .map((y) => ({ year: Number(y?.date), revenue: raw(y?.revenue) || null, earnings: raw(y?.earnings) || null }))
+      .filter((y) => Number.isFinite(y.year))
+      .sort((a, b) => a.year - b.year);
     return {
       dividendYield: pct(raw(sd?.dividendYield)),
       payoutRatio: pct(raw(sd?.payoutRatio)),
@@ -325,6 +343,12 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
       netMargin: pct(raw(fd?.profitMargins)),
       revenueGrowth: pct(raw(fd?.revenueGrowth)),
       earningsGrowth: pct(raw(fd?.earningsGrowth)),
+      operatingCashflow: raw(fd?.operatingCashflow),
+      trailingEps: raw(ks?.trailingEps),
+      mostRecentQuarter: ks?.mostRecentQuarter?.fmt ?? null,
+      lastFiscalYearEnd: ks?.lastFiscalYearEnd?.fmt ?? null,
+      heldInsiders: pct(raw(ks?.heldPercentInsiders)),
+      yearly,
     };
   }
   return null;

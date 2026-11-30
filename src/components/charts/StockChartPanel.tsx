@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ChevronDown, Info, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { HISTORY_RANGES, type Candle, type ChartRange, type HistoryRange, type IntradayRange, type IntradaySeries, type PeriodReturn } from "@/lib/types";
@@ -7,6 +7,7 @@ import { formatDate, formatNumber, formatPrice } from "@/lib/format";
 import { Skeleton } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import type { IndicatorPane } from "./CandlestickChart";
+import { nearestLevels } from "@/lib/qls/technical";
 
 // lightweight-charts membutuhkan DOM → muat hanya di browser
 const CandlestickChart = dynamic(() => import("./CandlestickChart"), {
@@ -57,6 +58,10 @@ export function StockChartPanel({
   const [pane, setPane] = useState<IndicatorPane>("rsi");
   const [sma20, setSma20] = useState(true);
   const [sma50, setSma50] = useState(true);
+  const [ema20, setEma20] = useState(false);
+  const [ema50, setEma50] = useState(false);
+  const [ema200, setEma200] = useState(false);
+  const [showLevels, setShowLevels] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const cache = useRef(new Map<HistoryRange, Candle[]>([[initialRange, initialData]]));
   const isIntraday = isIntradayRange(range);
@@ -99,7 +104,24 @@ export function StockChartPanel({
   }, [range, symbol, attempt]);
 
   const paneDef = PANES.find((p) => p.value === pane);
-  const activeCount = [sma20, sma50, pane !== "none"].filter(Boolean).length;
+  const activeCount = [sma20, sma50, ema20, ema50, ema200, showLevels, pane !== "none"].filter(Boolean).length;
+  // Support/resistance terdekat dari pivot harga (fungsi yang sama dengan QLS Entry Finder).
+  const levels = useMemo(() => {
+    if (!showLevels || data.length < 10) return undefined;
+    const { support, resistance } = nearestLevels(data, data.at(-1)!.close);
+    return [
+      ...(support != null ? [{ price: support, label: "Support", kind: "support" as const }] : []),
+      ...(resistance != null ? [{ price: resistance, label: "Resistance", kind: "resistance" as const }] : []),
+    ];
+  }, [showLevels, data]);
+  const overlays = [
+    { key: "sma20", label: "SMA 20", color: "bg-amber-500", checked: sma20, toggle: () => setSma20((v) => !v) },
+    { key: "sma50", label: "SMA 50", color: "bg-blue-500", checked: sma50, toggle: () => setSma50((v) => !v) },
+    { key: "ema20", label: "EMA 20", color: "bg-pink-500", checked: ema20, toggle: () => setEma20((v) => !v) },
+    { key: "ema50", label: "EMA 50", color: "bg-teal-500", checked: ema50, toggle: () => setEma50((v) => !v) },
+    { key: "ema200", label: "EMA 200", color: "bg-slate-500", checked: ema200, toggle: () => setEma200((v) => !v) },
+    { key: "levels", label: "Support & resistance", color: "bg-gradient-to-b from-down to-up", checked: showLevels, toggle: () => setShowLevels((v) => !v) },
+  ];
   const dayChange = intraday?.prevClose && intraday.price != null ? (intraday.price / intraday.prevClose - 1) * 100 : null;
 
   return (
@@ -123,15 +145,7 @@ export function StockChartPanel({
           ))}
         </div>
         {!isIntraday && (
-          <IndicatorMenu
-            count={activeCount}
-            sma20={sma20}
-            sma50={sma50}
-            pane={pane}
-            onSma20={() => setSma20((v) => !v)}
-            onSma50={() => setSma50((v) => !v)}
-            onPane={setPane}
-          />
+          <IndicatorMenu count={activeCount} overlays={overlays} pane={pane} onPane={setPane} />
         )}
       </div>
 
@@ -159,16 +173,13 @@ export function StockChartPanel({
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-3 rounded-sm bg-up/40" aria-hidden /> Volume
           </span>
-          {sma20 && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-0.5 w-3 rounded bg-amber-500" aria-hidden /> SMA20
-            </span>
-          )}
-          {sma50 && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-0.5 w-3 rounded bg-blue-500" aria-hidden /> SMA50
-            </span>
-          )}
+          {overlays
+            .filter((o) => o.checked)
+            .map((o) => (
+              <span key={o.key} className="inline-flex items-center gap-1.5">
+                <span className={cn("h-0.5 w-3 rounded", o.color)} aria-hidden /> {o.label}
+              </span>
+            ))}
           {pane !== "none" && <span>Panel bawah: {paneDef?.label}</span>}
         </div>
       )}
@@ -186,7 +197,17 @@ export function StockChartPanel({
             </div>
           )
         ) : data.length > 0 ? (
-          <CandlestickChart data={data} pane={pane} showSma20={sma20} showSma50={sma50} visibleBars={range === "1mo" ? MONTH_BARS : undefined} />
+          <CandlestickChart
+            data={data}
+            pane={pane}
+            showSma20={sma20}
+            showSma50={sma50}
+            showEma20={ema20}
+            showEma50={ema50}
+            showEma200={ema200}
+            levels={levels}
+            visibleBars={range === "1mo" ? MONTH_BARS : undefined}
+          />
         ) : (
           <div className="grid h-[420px] place-items-center rounded-lg bg-muted/40 text-sm text-muted-foreground">
             {loading ? "Memuat chart…" : "Data historis tidak tersedia."}
@@ -265,19 +286,13 @@ function ReturnsRow({ returns, active, onSelect }: { returns: PeriodReturn[]; ac
 /** Popover indikator: overlay di grafik harga dipisah dari osilator di panel bawah. */
 function IndicatorMenu({
   count,
-  sma20,
-  sma50,
+  overlays,
   pane,
-  onSma20,
-  onSma50,
   onPane,
 }: {
   count: number;
-  sma20: boolean;
-  sma50: boolean;
+  overlays: { key: string; label: string; color: string; checked: boolean; toggle: () => void }[];
   pane: IndicatorPane;
-  onSma20: () => void;
-  onSma50: () => void;
   onPane: (p: IndicatorPane) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -313,14 +328,12 @@ function IndicatorMenu({
         <div role="dialog" aria-label="Pilih indikator" className="absolute right-0 z-30 mt-1.5 w-60 rounded-xl border bg-card p-3 text-sm shadow-lg">
           <fieldset>
             <legend className="mb-1 text-xs font-semibold text-muted-foreground">Overlay di grafik harga</legend>
-            <label className="flex min-h-9 cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={sma20} onChange={onSma20} className="accent-primary" />
-              <span className="h-0.5 w-3 rounded bg-amber-500" aria-hidden /> SMA 20
-            </label>
-            <label className="flex min-h-9 cursor-pointer items-center gap-2">
-              <input type="checkbox" checked={sma50} onChange={onSma50} className="accent-primary" />
-              <span className="h-0.5 w-3 rounded bg-blue-500" aria-hidden /> SMA 50
-            </label>
+            {overlays.map((o) => (
+              <label key={o.key} className="flex min-h-9 cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={o.checked} onChange={o.toggle} className="accent-primary" />
+                <span className={cn("h-0.5 w-3 rounded", o.color)} aria-hidden /> {o.label}
+              </label>
+            ))}
           </fieldset>
           <fieldset className="mt-2 border-t pt-2">
             <legend className="mb-1 pt-2 text-xs font-semibold text-muted-foreground">Osilator (panel bawah)</legend>

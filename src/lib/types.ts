@@ -96,6 +96,17 @@ export interface Fundamentals {
   revenueGrowth: number | null;
   /** Persen */
   earningsGrowth: number | null;
+  /** Arus kas operasi TTM (mata uang laporan). Opsional: cache lama mungkin belum punya. */
+  operatingCashflow?: number | null;
+  trailingEps?: number | null;
+  /** Akhir kuartal laporan terakhir (YYYY-MM-DD) */
+  mostRecentQuarter?: string | null;
+  /** Akhir tahun buku terakhir (YYYY-MM-DD) */
+  lastFiscalYearEnd?: string | null;
+  /** Kepemilikan orang dalam/pengendali (%) */
+  heldInsiders?: number | null;
+  /** Pendapatan & laba bersih tahunan, urut naik (maks. 4 tahun) */
+  yearly?: { year: number; revenue: number | null; earnings: number | null }[];
   source: string | null;
   fetchedAt: string | null;
 }
