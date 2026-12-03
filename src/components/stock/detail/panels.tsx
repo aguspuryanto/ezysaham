@@ -1,4 +1,4 @@
-import { Building2, ExternalLink, Globe, Newspaper, Users } from "lucide-react";
+import { Building2, CircleAlert, CircleCheck, ExternalLink, Globe, Info, Newspaper, Sparkles, TriangleAlert, Users } from "lucide-react";
 import type { Fundamentals, Stock } from "@/lib/types";
 import type { TermId } from "@/lib/glossary";
 import { isFinancial, type EntrySignal } from "@/lib/entrySignal";
@@ -8,10 +8,20 @@ import type { FomoResult } from "@/lib/fomoDetector";
 import type { AqsResult } from "@/lib/aqs";
 import type { Suspension } from "@/lib/suspension";
 import type { fairValues } from "@/lib/valuation";
+import {
+  FUNDAMENTAL_DISCLAIMER,
+  RATIO_EXPLANATIONS,
+  buildIndustryComparisons,
+  prepareYearlyFinancials,
+  summarizeFundamentalsPlainLanguage,
+  type ComparisonTone,
+} from "@/lib/fundamentalInsights";
 import { GLOSSARY } from "@/lib/glossary";
 import { formatDate, formatNumber, formatPercent, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/misc";
 import { TermTooltip } from "@/components/ui/TermTooltip";
+import { FinancialTrendChart } from "@/components/charts/FinancialTrendChart";
 import { AqsBox, FomoDetectorList, FundamentalChecklist, PhaseFlagBox, TimingNotes } from "../SignalBlocks";
 import { DividendCalculator } from "../DividendCalculator";
 import { EmptyState } from "./ui";
@@ -79,6 +89,20 @@ function Upside({ price, fair }: { price: number; fair: number }) {
   );
 }
 
+const SUMMARY_TONE: Record<ComparisonTone, { icon: typeof Info; cls: string }> = {
+  good: { icon: CircleCheck, cls: "text-up" },
+  ok: { icon: Info, cls: "text-sky-600 dark:text-sky-400" },
+  bad: { icon: TriangleAlert, cls: "text-down" },
+  neutral: { icon: CircleAlert, cls: "text-muted-foreground" },
+};
+
+const COMPARE_BADGE: Record<ComparisonTone, "up" | "warn" | "down" | "outline"> = {
+  good: "up",
+  ok: "warn",
+  bad: "down",
+  neutral: "outline",
+};
+
 // ── A. Fundamental ───────────────────────────────────────────────────────
 export function FundamentalPanel({
   stock,
@@ -95,94 +119,208 @@ export function FundamentalPanel({
 }) {
   const pct1 = (v: number) => `${formatNumber(v, 1)}%`;
   const bank = isFinancial(stock);
+  const yearlyPoints = prepareYearlyFinancials(f?.yearly);
+  const comparisons = buildIndustryComparisons({ stock, fundamentals: f, peers: valuation.peers });
+  const plainSummary = summarizeFundamentalsPlainLanguage({
+    stock,
+    fundamentals: f,
+    peers: valuation.peers,
+    signal,
+  });
+
   return (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-      <div className="space-y-6">
-        <Group title="Valuasi">
-          <Ratio label="PER" term="per" value={stock.peRatio} fmt={(v) => `${formatNumber(v, 1)}x`} rate={(v) => (v <= 0 ? "bad" : v < 15 ? "good" : v < 25 ? "ok" : "bad")} />
-          <Ratio label="PBV" term="pbv" value={stock.pbv} fmt={(v) => `${formatNumber(v, 2)}x`} rate={(v) => (v <= 0 ? "bad" : v < 1.5 ? "good" : v < 3 ? "ok" : "bad")} />
+    <div className="space-y-6">
+      {/* 1. Ringkasan Fundamental Bahasa Awam */}
+      <section aria-labelledby="fundamental-summary-title" className="rounded-xl border bg-muted/30 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="fundamental-summary-title" className="flex items-center gap-1.5 text-sm font-semibold">
+            <Sparkles className="size-4 text-primary" aria-hidden /> Ringkasan Fundamental
+          </h3>
+          {score != null && (
+            <span className="text-xs text-muted-foreground">
+              <TermTooltip term="skor-fundamental">Skor fundamental</TermTooltip>:{" "}
+              <span className="font-semibold text-foreground tabular-nums">{score}/100</span>
+            </span>
+          )}
+        </div>
+        <ul className="mt-3 space-y-2">
+          {plainSummary.map((pt) => {
+            const meta = SUMMARY_TONE[pt.tone];
+            const Icon = meta.icon;
+            return (
+              <li key={pt.topic} className="flex items-start gap-2.5 text-[13px] leading-relaxed">
+                <Icon className={cn("mt-0.5 size-4 shrink-0", meta.cls)} aria-hidden />
+                <p className="text-muted-foreground">
+                  <span className="font-semibold text-foreground">{pt.topic}: </span>
+                  {pt.text}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 border-t pt-2.5 text-[11px] leading-relaxed text-muted-foreground">{FUNDAMENTAL_DISCLAIMER}</p>
+      </section>
+
+      {/* 2. Grafik Tren Laba & Pendapatan + Perbandingan Industri */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Group title="Tren pendapatan & laba bersih">
+          <FinancialTrendChart points={yearlyPoints} currency={f?.financialCurrency} />
         </Group>
-        <Group title="Profitabilitas">
-          <Ratio label="ROE" term="roe" value={stock.roe} fmt={pct1} rate={(v) => (v >= 15 ? "good" : v >= 8 ? "ok" : "bad")} />
-          <Ratio label="Net margin" term="net-margin" value={f?.netMargin ?? null} fmt={pct1} rate={(v) => (v >= 15 ? "good" : v >= 5 ? "ok" : "bad")} />
-        </Group>
-        <Group title="Pertumbuhan">
-          <Ratio label="Pertumbuhan pendapatan" term="yoy" value={f?.revenueGrowth ?? null} fmt={(v) => formatPercent(v, 1)} rate={(v) => (v >= 10 ? "good" : v >= 0 ? "ok" : "bad")} />
-          <Ratio label="Pertumbuhan laba" term="yoy" value={f?.earningsGrowth ?? null} fmt={(v) => formatPercent(v, 1)} rate={(v) => (v >= 10 ? "good" : v >= 0 ? "ok" : "bad")} />
-        </Group>
-        <Group title="Kesehatan keuangan">
-          <Ratio label="DER" term="der" value={f?.der ?? null} fmt={pct1} rate={bank ? undefined : (v) => (v < 50 ? "good" : v < 100 ? "ok" : "bad")} note={bank ? BANK_NOTE : undefined} />
-          <Ratio label="Current ratio" term="current-ratio" value={f?.currentRatio ?? null} fmt={(v) => `${formatNumber(v, 2)}x`} rate={bank ? undefined : (v) => (v >= 1.5 ? "good" : v >= 1 ? "ok" : "bad")} note={bank ? BANK_NOTE : undefined} />
-        </Group>
-        <Group title="Lainnya">
-          <Ratio label="Beta 1 tahun" term="beta" value={stock.beta} fmt={(v) => formatNumber(v, 2)} />
-          <Ratio label="Free float" term="free-float" value={stock.freeFloat} fmt={pct1} />
+
+        <Group title="Perbandingan rasio dengan industri">
+          <div className="space-y-2.5 rounded-xl border bg-card p-3.5 sm:p-4">
+            <p className="text-xs text-muted-foreground">
+              {valuation.peers
+                ? `Dibandingkan dengan median ${valuation.peers.level} ${valuation.peers.group} (${valuation.peers.count} emiten).`
+                : "Pembanding median industri belum mencukupi; ditampilkan patokan umum."}
+            </p>
+            <div className="divide-y">
+              {comparisons.map((item) => (
+                <div key={item.key} className="space-y-2 py-3 first:pt-1 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">
+                        <TermTooltip term={item.key}>{item.label}</TermTooltip>
+                      </span>
+                      <Badge variant={COMPARE_BADGE[item.tone]}>{item.statusLabel}</Badge>
+                    </div>
+                    <div className="text-right text-xs tabular-nums">
+                      <span className="font-bold text-foreground">{stock.symbol}: {item.companyFormatted}</span>
+                      <span className="mx-1.5 text-muted-foreground">vs</span>
+                      <span className="text-muted-foreground">
+                        {item.benchmarkLabel}: {item.benchmarkFormatted}
+                      </span>
+                    </div>
+                  </div>
+
+                  {item.companyBarPct != null && item.benchmarkBarPct != null && (
+                    <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
+                      <div className="space-y-1">
+                        <div className="flex justify-between">
+                          <span>{stock.symbol}</span>
+                          <span className="tabular-nums">{item.companyFormatted}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className={cn(
+                              "h-full rounded-full",
+                              item.tone === "good" ? "bg-up" : item.tone === "bad" ? "bg-down" : "bg-primary",
+                            )}
+                            style={{ width: `${item.companyBarPct}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between">
+                          <span>{item.benchmarkLabel}</span>
+                          <span className="tabular-nums">{item.benchmarkFormatted}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-muted-foreground/50" style={{ width: `${item.benchmarkBarPct}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <p className="text-xs leading-relaxed text-foreground/85">{item.detail}</p>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">{item.explanation}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </Group>
       </div>
 
-      <div className="space-y-6">
-        <Group title="Estimasi harga wajar">
-          <div className="rounded-xl border bg-muted/40 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold">
-                  <TermTooltip term="harga-wajar">Rata-rata harga wajar</TermTooltip>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  EPS {valuation.graham ? formatNumber(valuation.graham.eps, 0) : "-"} · BVPS {valuation.graham ? formatNumber(valuation.graham.bvps, 0) : "-"}
-                  {valuation.peers && <> · pembanding: {valuation.peers.level} {valuation.peers.group} ({valuation.peers.count} emiten)</>}
-                </p>
-              </div>
-              {valuation.average != null && (
-                <div className="text-right">
-                  <p className="text-xl font-bold tabular-nums">{formatPrice(valuation.average)}</p>
-                  <Upside price={stock.price} fair={valuation.average} />
+      {/* 3. Detail Rasio + Harga Wajar + Checklist */}
+      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <Group title="Valuasi">
+            <Ratio label="PER" term="per" value={stock.peRatio} fmt={(v) => `${formatNumber(v, 1)}x`} rate={(v) => (v <= 0 ? "bad" : v < 15 ? "good" : v < 25 ? "ok" : "bad")} note={RATIO_EXPLANATIONS.per} />
+            <Ratio label="PBV" term="pbv" value={stock.pbv} fmt={(v) => `${formatNumber(v, 2)}x`} rate={(v) => (v <= 0 ? "bad" : v < 1.5 ? "good" : v < 3 ? "ok" : "bad")} note={RATIO_EXPLANATIONS.pbv} />
+          </Group>
+          <Group title="Profitabilitas">
+            <Ratio label="ROE" term="roe" value={stock.roe} fmt={pct1} rate={(v) => (v >= 15 ? "good" : v >= 8 ? "ok" : "bad")} note={RATIO_EXPLANATIONS.roe} />
+            <Ratio label="Net margin" term="net-margin" value={f?.netMargin ?? null} fmt={pct1} rate={(v) => (v >= 15 ? "good" : v >= 5 ? "ok" : "bad")} note={RATIO_EXPLANATIONS.netMargin} />
+          </Group>
+          <Group title="Pertumbuhan">
+            <Ratio label="Pertumbuhan pendapatan" term="yoy" value={f?.revenueGrowth ?? null} fmt={(v) => formatPercent(v, 1)} rate={(v) => (v >= 10 ? "good" : v >= 0 ? "ok" : "bad")} />
+            <Ratio label="Pertumbuhan laba" term="yoy" value={f?.earningsGrowth ?? null} fmt={(v) => formatPercent(v, 1)} rate={(v) => (v >= 10 ? "good" : v >= 0 ? "ok" : "bad")} />
+          </Group>
+          <Group title="Kesehatan keuangan">
+            <Ratio label="DER" term="der" value={f?.der ?? null} fmt={pct1} rate={bank ? undefined : (v) => (v < 50 ? "good" : v < 100 ? "ok" : "bad")} note={bank ? BANK_NOTE : RATIO_EXPLANATIONS.der} />
+            <Ratio label="Current ratio" term="current-ratio" value={f?.currentRatio ?? null} fmt={(v) => `${formatNumber(v, 2)}x`} rate={bank ? undefined : (v) => (v >= 1.5 ? "good" : v >= 1 ? "ok" : "bad")} note={bank ? BANK_NOTE : RATIO_EXPLANATIONS.currentRatio} />
+          </Group>
+          <Group title="Lainnya">
+            <Ratio label="Beta 1 tahun" term="beta" value={stock.beta} fmt={(v) => formatNumber(v, 2)} note={RATIO_EXPLANATIONS.beta} />
+            <Ratio label="Free float" term="free-float" value={stock.freeFloat} fmt={pct1} note={RATIO_EXPLANATIONS.freeFloat} />
+          </Group>
+        </div>
+
+        <div className="space-y-6">
+          <Group title="Estimasi harga wajar">
+            <div className="rounded-xl border bg-muted/40 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">
+                    <TermTooltip term="harga-wajar">Nilai wajar (tengah)</TermTooltip>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    EPS {valuation.graham ? formatNumber(valuation.graham.eps, 0) : "-"} · BVPS {valuation.graham ? formatNumber(valuation.graham.bvps, 0) : "-"}
+                    {valuation.peers && <> · pembanding: {valuation.peers.level} {valuation.peers.group} ({valuation.peers.count} emiten)</>}
+                  </p>
                 </div>
+                {valuation.median != null && (
+                  <div className="text-right">
+                    <p className="text-xl font-bold tabular-nums">{formatPrice(valuation.median)}</p>
+                    <Upside price={stock.price} fair={valuation.median} />
+                  </div>
+                )}
+              </div>
+              {valuation.median != null && valuation.list.length > 1 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Nilai tengah (median) dari {valuation.list.length} metode di bawah — dipakai di seluruh halaman (kartu &quot;Murah atau Mahal?&quot;, kesimpulan, garis chart) karena tidak terseret satu metode yang ekstrem.
+                </p>
+              )}
+              {valuation.list.length ? (
+                <ul className="mt-3 divide-y text-sm">
+                  {valuation.list.map((v) => (
+                    <li key={v.method} className="flex items-center justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="font-medium">{v.method}</p>
+                        <p className="text-xs text-muted-foreground">{v.detail}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-semibold tabular-nums">{formatPrice(v.value)}</p>
+                        <Upside price={stock.price} fair={v.value} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">Tidak dapat dihitung: butuh PER dan PBV positif (laba & ekuitas tidak boleh negatif).</p>
+              )}
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                PER/PBV sektor = median emiten sejenis. Graham Number cocok untuk laba yang stabil; kurang pas untuk saham bertumbuh
+                tinggi, siklikal, atau bank.
+              </p>
+            </div>
+          </Group>
+
+          <Group title="Checklist kualitas bisnis">
+            <div className="flex items-baseline justify-between gap-3 pb-1 text-xs text-muted-foreground">
+              <span>Skor kualitas {signal.checks.length ? signal.quality : "—"}</span>
+              {score != null && (
+                <span>
+                  <TermTooltip term="skor-fundamental">Skor fundamental</TermTooltip> <span className="font-semibold text-foreground">{score}</span>
+                </span>
               )}
             </div>
-            {valuation.median != null && valuation.list.length > 1 && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Median <span className="font-semibold text-foreground tabular-nums">{formatPrice(valuation.median)}</span> — angka ini yang dipakai
-                verdict dan skenario harga karena tidak terseret satu metode yang ekstrem.
-              </p>
-            )}
-            {valuation.list.length ? (
-              <ul className="mt-3 divide-y text-sm">
-                {valuation.list.map((v) => (
-                  <li key={v.method} className="flex items-center justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <p className="font-medium">{v.method}</p>
-                      <p className="text-xs text-muted-foreground">{v.detail}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold tabular-nums">{formatPrice(v.value)}</p>
-                      <Upside price={stock.price} fair={v.value} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Tidak dapat dihitung: butuh PER dan PBV positif (laba & ekuitas tidak boleh negatif).</p>
-            )}
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              PER/PBV sektor = median emiten sejenis. Graham Number cocok untuk laba yang stabil; kurang pas untuk saham bertumbuh
-              tinggi, siklikal, atau bank.
-            </p>
-          </div>
-        </Group>
-
-        <Group title="Checklist kualitas bisnis">
-          <div className="flex items-baseline justify-between gap-3 pb-1 text-xs text-muted-foreground">
-            <span>Skor kualitas {signal.checks.length ? signal.quality : "—"}</span>
-            {score != null && (
-              <span>
-                <TermTooltip term="skor-fundamental">Skor fundamental</TermTooltip> <span className="font-semibold text-foreground">{score}</span>
-              </span>
-            )}
-          </div>
-          <FundamentalChecklist signal={signal} />
-        </Group>
+            <FundamentalChecklist signal={signal} />
+          </Group>
+        </div>
       </div>
+
+      <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">{FUNDAMENTAL_DISCLAIMER}</p>
     </div>
   );
 }

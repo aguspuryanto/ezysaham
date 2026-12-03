@@ -98,6 +98,10 @@ export interface Fundamentals {
   earningsGrowth: number | null;
   /** Arus kas operasi TTM (mata uang laporan). Opsional: cache lama mungkin belum punya. */
   operatingCashflow?: number | null;
+  /** Free cash flow TTM (mata uang laporan). Opsional: cache lama mungkin belum punya. */
+  freeCashflow?: number | null;
+  /** Return on assets TTM (%). Opsional. */
+  returnOnAssets?: number | null;
   trailingEps?: number | null;
   /** Akhir kuartal laporan terakhir (YYYY-MM-DD) */
   mostRecentQuarter?: string | null;
@@ -105,8 +109,10 @@ export interface Fundamentals {
   lastFiscalYearEnd?: string | null;
   /** Kepemilikan orang dalam/pengendali (%) */
   heldInsiders?: number | null;
-  /** Pendapatan & laba bersih tahunan, urut naik (maks. 4 tahun) */
+  /** Pendapatan & laba bersih tahunan, urut naik (hingga 5 tahun terakhir) */
   yearly?: { year: number; revenue: number | null; earnings: number | null }[];
+  /** Mata uang laporan keuangan dari Yahoo (mis. IDR atau USD) */
+  financialCurrency?: string | null;
   source: string | null;
   fetchedAt: string | null;
 }
@@ -118,7 +124,8 @@ export interface IntradaySeries {
   interval: string;
   prevClose: number | null;
   price: number | null;
-  points: { time: number; value: number; volume: number }[];
+  /** value = close. open/high/low opsional: cache lama mungkin belum punya (pakai close). */
+  points: { time: number; value: number; open?: number; high?: number; low?: number; volume: number }[];
 }
 
 /** Return satu periode untuk baris kinerja di bawah chart. range = rentang chart yang terkait (bisa diklik). */

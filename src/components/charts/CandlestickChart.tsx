@@ -13,12 +13,26 @@ import {
   type Time,
 } from "lightweight-charts";
 import type { Candle } from "@/lib/types";
-import { emaSeries, macdSeries, rsiSeries, smaSeries, toLine } from "@/lib/indicators";
+import { emaSeries, macdSeries, rsiSeries, smaSeries } from "@/lib/indicators";
 
 export type IndicatorPane = "none" | "rsi" | "macd";
 
+export interface ChartLevel {
+  price: number;
+  label: string;
+  kind: "support" | "resistance" | "fair" | "discount" | "premium" | "ideal" | "base";
+}
+
+/**
+ * Candle harian (time = "YYYY-MM-DD") atau intraday (time = detik unix yang sudah digeser ke WIB).
+ * Satu komponen untuk semua rentang agar tampilan chart 1 hari s.d. 5 tahun seragam.
+ */
+export type ChartCandle = Omit<Candle, "time"> & { time: string | number };
+
 export interface CandlestickChartProps {
-  data: Candle[];
+  data: ChartCandle[];
+  /** Data intraday: sumbu waktu menampilkan jam (WIB) */
+  intraday?: boolean;
   showSma20?: boolean;
   showSma50?: boolean;
   showVolume?: boolean;
@@ -27,8 +41,8 @@ export interface CandlestickChartProps {
   showEma20?: boolean;
   showEma50?: boolean;
   showEma200?: boolean;
-  /** Garis horizontal support/resistance */
-  levels?: { price: number; label: string; kind: "support" | "resistance" }[];
+  /** Garis horizontal support/resistance atau area valuasi */
+  levels?: ChartLevel[];
   /** Tampilkan hanya N candle terakhir (sisanya bisa digeser); indikator tetap dihitung dari seluruh data. */
   visibleBars?: number;
 }
@@ -58,6 +72,7 @@ export default function CandlestickChart({
   showEma50 = false,
   showEma200 = false,
   levels,
+  intraday = false,
 }: CandlestickChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -67,6 +82,8 @@ export default function CandlestickChart({
   const series = useMemo(() => {
     const closes = data.map((c) => c.close);
     const macd = macdSeries(closes);
+    const toLine = (vals: (number | null)[]) =>
+      vals.flatMap((v, i) => (v != null && Number.isFinite(v) ? [{ time: data[i].time as Time, value: v }] : []));
     return {
       candles: data.map((c) => ({ time: c.time as Time, open: c.open, high: c.high, low: c.low, close: c.close })),
       volume: data.map((c, i) => ({
@@ -74,14 +91,14 @@ export default function CandlestickChart({
         value: c.volume,
         color: (i > 0 ? c.close >= data[i - 1].close : c.close >= c.open) ? "rgba(22,163,74,0.35)" : "rgba(220,38,38,0.35)",
       })),
-      sma20: toLine(data, smaSeries(closes, 20)),
-      sma50: toLine(data, smaSeries(closes, 50)),
-      ema20: toLine(data, emaSeries(closes, 20)),
-      ema50: toLine(data, emaSeries(closes, 50)),
-      ema200: toLine(data, emaSeries(closes, 200)),
-      rsi: toLine(data, rsiSeries(closes, 14)),
-      macd: toLine(data, macd.macd),
-      signal: toLine(data, macd.signal),
+      sma20: toLine(smaSeries(closes, 20)),
+      sma50: toLine(smaSeries(closes, 50)),
+      ema20: toLine(emaSeries(closes, 20)),
+      ema50: toLine(emaSeries(closes, 50)),
+      ema200: toLine(emaSeries(closes, 200)),
+      rsi: toLine(rsiSeries(closes, 14)),
+      macd: toLine(macd.macd),
+      signal: toLine(macd.signal),
       hist: data
         .map((c, i) => ({ time: c.time as Time, value: macd.histogram[i] }))
         .filter((p): p is { time: Time; value: number } => p.value != null)
@@ -109,10 +126,18 @@ export default function CandlestickChart({
       },
       grid: { vertLines: { color: grid }, horzLines: { color: grid } },
       rightPriceScale: { borderColor: border },
-      timeScale: { borderColor: border, rightOffset: 4, fixLeftEdge: true },
+      timeScale: { borderColor: border, rightOffset: 4, fixLeftEdge: true, timeVisible: intraday, secondsVisible: false },
       crosshair: { mode: CrosshairMode.Normal },
       localization: {
         priceFormatter: (p: number) => p.toLocaleString("id-ID", { maximumFractionDigits: 2 }),
+        // Intraday: waktu sudah dalam WIB (digeser di server) → format sebagai UTC agar tidak tergeser lagi.
+        ...(intraday && {
+          timeFormatter: (t: Time) => {
+            if (typeof t !== "number") return String(t);
+            const d = new Date(t * 1000);
+            return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.toISOString().slice(11, 16).replace(":", ".")}`;
+          },
+        }),
       },
     });
     chartRef.current = chart;
@@ -155,11 +180,20 @@ export default function CandlestickChart({
     for (const [on, pts, color] of emas) {
       if (on && pts.length) chart.addSeries(LineSeries, { ...lineOpts, lineWidth: 1, color, lineStyle: LineStyle.Solid }).setData(pts as { time: Time; value: number }[]);
     }
+    const levelColor: Record<ChartLevel["kind"], string> = {
+      support: COLORS.up,
+      resistance: COLORS.down,
+      fair: "#2563eb",
+      discount: "#16a34a",
+      ideal: "#059669",
+      premium: "#dc2626",
+      base: text,
+    };
     for (const l of levels ?? []) {
       candles.createPriceLine({
         price: l.price,
-        color: l.kind === "support" ? COLORS.up : COLORS.down,
-        lineStyle: LineStyle.Dashed,
+        color: levelColor[l.kind],
+        lineStyle: l.kind === "ideal" || l.kind === "base" ? LineStyle.Dotted : LineStyle.Dashed,
         lineWidth: 1,
         axisLabelVisible: true,
         title: l.label,
@@ -201,9 +235,11 @@ export default function CandlestickChart({
       chart.remove();
       chartRef.current = null;
     };
-  }, [series, data.length, dark, height, pane, showSma20, showSma50, showVolume, visibleBars, showEma20, showEma50, showEma200, levels]);
+  }, [series, data.length, dark, height, pane, showSma20, showSma50, showVolume, visibleBars, showEma20, showEma50, showEma200, levels, intraday]);
 
   return <div ref={ref} className="w-full" style={{ height }} />;
 }
 
 export const CHART_COLORS = COLORS;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];

@@ -99,7 +99,8 @@ export interface YahooIntraday {
   prevClose: number | null;
   price: number | null;
   /** time = detik unix yang sudah digeser ke waktu bursa (WIB), agar sumbu chart tampil jam lokal */
-  points: { time: number; value: number; volume: number }[];
+  /** value = close; open/high/low untuk candle (fallback ke close bila kosong) */
+  points: { time: number; value: number; open: number; high: number; low: number; volume: number }[];
 }
 
 /**
@@ -129,7 +130,16 @@ export async function fetchYahooIntraday(code: string, range: "1d" | "5d" = "1d"
   for (let i = 0; i < ts.length; i++) {
     const c = q.close?.[i];
     if (c == null || !Number.isFinite(c)) continue;
-    points.push({ time: ts[i] + gmt, value: c, volume: q.volume?.[i] ?? 0 });
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : c);
+    const o = num(q.open?.[i]);
+    points.push({
+      time: ts[i] + gmt,
+      value: c,
+      open: o,
+      high: Math.max(num(q.high?.[i]), o, c),
+      low: Math.min(num(q.low?.[i]), o, c),
+      volume: q.volume?.[i] ?? 0,
+    });
   }
   if (!points.length) return null;
   const date = toDateString(ts[0], gmt);
@@ -250,6 +260,10 @@ export interface YahooFundamentals {
   earningsGrowth: number | null;
   /** Arus kas operasi TTM (mata uang laporan, bisa USD untuk emiten tertentu) */
   operatingCashflow: number | null;
+  /** Free cash flow TTM (mata uang laporan) */
+  freeCashflow: number | null;
+  /** Return on assets TTM (%) */
+  returnOnAssets: number | null;
   /** EPS 12 bulan terakhir (mata uang laporan) */
   trailingEps: number | null;
   /** Akhir kuartal laporan terakhir (YYYY-MM-DD) */
@@ -258,8 +272,10 @@ export interface YahooFundamentals {
   lastFiscalYearEnd: string | null;
   /** Porsi saham dimiliki orang dalam/pengendali (%) */
   heldInsiders: number | null;
-  /** Pendapatan & laba bersih tahunan, urut naik (maks. 4 tahun) */
+  /** Pendapatan & laba bersih tahunan, urut naik (hingga 5 tahun terakhir) */
   yearly: { year: number; revenue: number | null; earnings: number | null }[];
+  /** Mata uang laporan keuangan (mis. IDR atau USD) */
+  financialCurrency: string | null;
 }
 
 /** Riwayat dividen 5 tahun (endpoint chart, tanpa crumb). */
@@ -308,7 +324,7 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
     let res: Response;
     try {
       res = await fetch(
-        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=summaryDetail,financialData,defaultKeyStatistics,earnings&crumb=${encodeURIComponent(session.crumb)}`,
+        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=summaryDetail,financialData,defaultKeyStatistics,earnings,incomeStatementHistory&crumb=${encodeURIComponent(session.crumb)}`,
         { headers: { "User-Agent": USER_AGENT, Cookie: session.cookie }, next: { revalidate: 21600 } },
       );
     } catch {
@@ -328,11 +344,27 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
     const fd = result.financialData;
     const ks = result.defaultKeyStatistics;
     const dividendHistory = await historyPromise;
-    const yearly = ((result.earnings?.financialsChart?.yearly ?? []) as any[])
+    const yearlyMap = new Map<number, { year: number; revenue: number | null; earnings: number | null }>();
+    for (const stmt of (result.incomeStatementHistory?.incomeStatementHistory ?? []) as any[]) {
+      const endFmt = typeof stmt?.endDate?.fmt === "string" ? stmt.endDate.fmt : null;
+      const year = endFmt ? Number(endFmt.slice(0, 4)) : NaN;
+      if (!Number.isFinite(year)) continue;
+      yearlyMap.set(year, {
+        year,
+        revenue: raw(stmt?.totalRevenue) || null,
+        earnings: raw(stmt?.netIncome) || null,
+      });
+    }
+    for (const y of (result.earnings?.financialsChart?.yearly ?? []) as any[]) {
+      const year = Number(y?.date);
+      if (!Number.isFinite(year)) continue;
+      const existing = yearlyMap.get(year);
       // Nilai tepat 0 di data tahunan Yahoo adalah data kosong (mis. DSSA), bukan pendapatan/laba nol.
-      .map((y) => ({ year: Number(y?.date), revenue: raw(y?.revenue) || null, earnings: raw(y?.earnings) || null }))
-      .filter((y) => Number.isFinite(y.year))
-      .sort((a, b) => a.year - b.year);
+      const rev = raw(y?.revenue) || existing?.revenue || null;
+      const earn = raw(y?.earnings) || existing?.earnings || null;
+      yearlyMap.set(year, { year, revenue: rev, earnings: earn });
+    }
+    const yearly = [...yearlyMap.values()].sort((a, b) => a.year - b.year).slice(-5);
     return {
       dividendYield: pct(raw(sd?.dividendYield)),
       payoutRatio: pct(raw(sd?.payoutRatio)),
@@ -344,11 +376,14 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
       revenueGrowth: pct(raw(fd?.revenueGrowth)),
       earningsGrowth: pct(raw(fd?.earningsGrowth)),
       operatingCashflow: raw(fd?.operatingCashflow),
+      freeCashflow: raw(fd?.freeCashflow),
+      returnOnAssets: pct(raw(fd?.returnOnAssets)),
       trailingEps: raw(ks?.trailingEps),
       mostRecentQuarter: ks?.mostRecentQuarter?.fmt ?? null,
       lastFiscalYearEnd: ks?.lastFiscalYearEnd?.fmt ?? null,
       heldInsiders: pct(raw(ks?.heldPercentInsiders)),
       yearly,
+      financialCurrency: typeof fd?.financialCurrency === "string" ? fd.financialCurrency : null,
     };
   }
   return null;

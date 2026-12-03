@@ -18,9 +18,20 @@ export function AnalysisTabs({ tabs }: { tabs: AnalysisTab[] }) {
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Buka tab dari hash (#analisis-<key>) saat halaman dimuat & saat tautan di halaman diklik.
   useEffect(() => {
-    const fromHash = window.location.hash.replace("#analisis-", "");
-    if (tabs.some((t) => t.key === fromHash)) setActive(fromHash);
+    const sync = (scroll: boolean) => {
+      const fromHash = window.location.hash.replace("#analisis-", "");
+      if (!tabs.some((t) => t.key === fromHash)) return;
+      setActive(fromHash);
+      if (scroll) rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    sync(false);
+    const onHash = () => sync(true);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, [tabs]);
 
   const select = (key: string) => {
@@ -38,7 +49,7 @@ export function AnalysisTabs({ tabs }: { tabs: AnalysisTab[] }) {
   };
 
   return (
-    <div>
+    <div ref={rootRef} className="scroll-mt-20">
       <div className="-mx-4 overflow-x-auto border-b px-4 scrollbar-none sm:-mx-5 sm:px-5">
         <div role="tablist" aria-label="Kategori analisis" className="flex w-max gap-1">
           {tabs.map((t, i) => {

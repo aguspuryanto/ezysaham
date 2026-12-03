@@ -4,9 +4,10 @@ import dynamic from "next/dynamic";
 import { ChevronDown, Info, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { HISTORY_RANGES, type Candle, type ChartRange, type HistoryRange, type IntradayRange, type IntradaySeries, type PeriodReturn } from "@/lib/types";
 import { formatDate, formatNumber, formatPrice } from "@/lib/format";
-import { Skeleton } from "@/components/ui/misc";
+import { CHEAP_RATIO, EXPENSIVE_RATIO } from "@/lib/priceCheck";
+import { Badge, Skeleton } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
-import type { IndicatorPane } from "./CandlestickChart";
+import type { ChartCandle, ChartLevel, IndicatorPane } from "./CandlestickChart";
 import { nearestLevels } from "@/lib/qls/technical";
 
 // lightweight-charts membutuhkan DOM → muat hanya di browser
@@ -14,14 +15,10 @@ const CandlestickChart = dynamic(() => import("./CandlestickChart"), {
   ssr: false,
   loading: () => <Skeleton className="h-[420px] w-full" />,
 });
-const IntradayChart = dynamic(() => import("./IntradayChart"), {
-  ssr: false,
-  loading: () => <Skeleton className="h-[420px] w-full" />,
-});
 
 const RANGES: { value: ChartRange; label: string; title?: string }[] = [
-  { value: "1d", label: "1H", title: "Intraday 1 hari (per menit, tertunda ±10 mnt)" },
-  { value: "5d", label: "5H", title: "Intraday 5 hari bursa (per 5 menit, tertunda ±10 mnt)" },
+  { value: "1d", label: "1H", title: "Candle per menit, 1 hari bursa (tertunda ±10 mnt)" },
+  { value: "5d", label: "5H", title: "Candle per 5 menit, 5 hari bursa (tertunda ±10 mnt)" },
   { value: "1mo", label: "1B", title: "Candle harian 1 bulan terakhir" },
   ...HISTORY_RANGES,
 ];
@@ -37,22 +34,36 @@ const PANES: { value: IndicatorPane; label: string; help: string }[] = [
   { value: "none", label: "Tanpa", help: "Sembunyikan panel indikator bawah." },
 ];
 
+export interface ChartValuationLevels {
+  /** Nilai wajar tengah (median metode); garis murah/mahal = ±10% (lib/priceCheck.ts) */
+  fairMedian: number | null;
+}
+
 export function StockChartPanel({
   symbol,
   initialData,
   initialRange,
+  initialIntraday,
+  defaultRange,
   returns,
+  valuationLevels,
 }: {
   symbol: string;
   initialData: Candle[];
   initialRange: HistoryRange;
+  /** Data intraday 1 hari yang sudah diambil di server (hindari loading saat chart dibuka di 1H). */
+  initialIntraday?: IntradaySeries | null;
+  /** Rentang yang tampil pertama kali; default = initialRange. */
+  defaultRange?: ChartRange;
   /** Return per periode di bawah chart; periode yang punya `range` bisa diklik untuk mengganti chart. */
   returns?: PeriodReturn[];
+  /** Estimasi area diskon/wajar/premium untuk overlay skenario visual pada grafik harga. */
+  valuationLevels?: ChartValuationLevels;
 }) {
-  const [range, setRange] = useState<ChartRange>(initialRange);
+  const [range, setRange] = useState<ChartRange>(defaultRange ?? initialRange);
   const [data, setData] = useState<Candle[]>(initialData);
-  const [intraday, setIntraday] = useState<IntradaySeries | null>(null);
-  const intradayCache = useRef(new Map<IntradayRange, IntradaySeries>());
+  const [intraday, setIntraday] = useState<IntradaySeries | null>(initialIntraday ?? null);
+  const intradayCache = useRef(new Map<IntradayRange, IntradaySeries>(initialIntraday ? [["1d", initialIntraday]] : []));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pane, setPane] = useState<IndicatorPane>("rsi");
@@ -62,6 +73,7 @@ export function StockChartPanel({
   const [ema50, setEma50] = useState(false);
   const [ema200, setEma200] = useState(false);
   const [showLevels, setShowLevels] = useState(false);
+  const [showValuation, setShowValuation] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const cache = useRef(new Map<HistoryRange, Candle[]>([[initialRange, initialData]]));
   const isIntraday = isIntradayRange(range);
@@ -104,16 +116,43 @@ export function StockChartPanel({
   }, [range, symbol, attempt]);
 
   const paneDef = PANES.find((p) => p.value === pane);
-  const activeCount = [sma20, sma50, ema20, ema50, ema200, showLevels, pane !== "none"].filter(Boolean).length;
-  // Support/resistance terdekat dari pivot harga (fungsi yang sama dengan QLS Entry Finder).
+  const hasValuation = Boolean(valuationLevels?.fairMedian && valuationLevels.fairMedian > 0);
+  const activeCount = [sma20, sma50, ema20, ema50, ema200, showLevels, hasValuation && showValuation, pane !== "none"].filter(Boolean).length;
+  // Support/resistance terdekat dari pivot harga + garis skenario area valuasi.
+  // Intraday tampil dengan chart candlestick yang sama seperti rentang harian.
+  const intradayCandles = useMemo<ChartCandle[]>(
+    () =>
+      intraday?.points.map((p) => ({
+        time: p.time,
+        open: p.open ?? p.value,
+        high: p.high ?? p.value,
+        low: p.low ?? p.value,
+        close: p.value,
+        volume: p.volume,
+      })) ?? [],
+    [intraday],
+  );
   const levels = useMemo(() => {
-    if (!showLevels || data.length < 10) return undefined;
-    const { support, resistance } = nearestLevels(data, data.at(-1)!.close);
-    return [
-      ...(support != null ? [{ price: support, label: "Support", kind: "support" as const }] : []),
-      ...(resistance != null ? [{ price: resistance, label: "Resistance", kind: "resistance" as const }] : []),
-    ];
-  }, [showLevels, data]);
+    const out: ChartLevel[] = [];
+    if (isIntraday && intraday?.prevClose)
+      out.push({ price: intraday.prevClose, label: intraday.date === intraday.endDate ? "Penutupan kemarin" : "Penutupan sebelum periode", kind: "base" });
+    if (showLevels && data.length >= 10) {
+      // Support & resistance selalu dari candle harian (lebih bermakna daripada pivot per menit).
+      const { support, resistance } = nearestLevels(data, data.at(-1)!.close);
+      if (support != null) out.push({ price: support, label: "Support", kind: "support" });
+      if (resistance != null) out.push({ price: resistance, label: "Resistance", kind: "resistance" });
+    }
+    // Sama dengan kartu "Murah atau Mahal?" (lib/priceCheck.ts): murah ≤ 90%, mahal > 110% nilai wajar.
+    if (showValuation && valuationLevels?.fairMedian && valuationLevels.fairMedian > 0) {
+      const fair = valuationLevels.fairMedian;
+      out.push({ price: fair * EXPENSIVE_RATIO, label: "Batas mahal", kind: "premium" });
+      out.push({ price: fair, label: "Nilai wajar", kind: "fair" });
+      out.push({ price: fair * CHEAP_RATIO, label: "Batas murah", kind: "discount" });
+    }
+    return out.length ? out : undefined;
+  }, [showLevels, showValuation, valuationLevels, data, isIntraday, intraday]);
+
+
   const overlays = [
     { key: "sma20", label: "SMA 20", color: "bg-amber-500", checked: sma20, toggle: () => setSma20((v) => !v) },
     { key: "sma50", label: "SMA 50", color: "bg-blue-500", checked: sma50, toggle: () => setSma50((v) => !v) },
@@ -121,6 +160,9 @@ export function StockChartPanel({
     { key: "ema50", label: "EMA 50", color: "bg-teal-500", checked: ema50, toggle: () => setEma50((v) => !v) },
     { key: "ema200", label: "EMA 200", color: "bg-slate-500", checked: ema200, toggle: () => setEma200((v) => !v) },
     { key: "levels", label: "Support & resistance", color: "bg-gradient-to-b from-down to-up", checked: showLevels, toggle: () => setShowLevels((v) => !v) },
+    ...(hasValuation
+      ? [{ key: "valuation", label: "Garis murah/wajar/mahal", color: "bg-up", checked: showValuation, toggle: () => setShowValuation((v) => !v) }]
+      : []),
   ];
   const dayChange = intraday?.prevClose && intraday.price != null ? (intraday.price / intraday.prevClose - 1) * 100 : null;
 
@@ -144,18 +186,16 @@ export function StockChartPanel({
             </button>
           ))}
         </div>
-        {!isIntraday && (
-          <IndicatorMenu count={activeCount} overlays={overlays} pane={pane} onPane={setPane} />
-        )}
+        <IndicatorMenu count={activeCount} overlays={overlays} pane={pane} onPane={setPane} />
       </div>
 
-      {isIntraday ? (
+      {isIntraday && (
         <p className="text-xs text-muted-foreground">
           {intraday ? (
             <>
               {intraday.date === intraday.endDate
-                ? `Harga per menit sesi ${formatDate(intraday.date)} · penutupan sebelumnya ${formatPrice(intraday.prevClose)}`
-                : `Harga per 5 menit, ${formatDate(intraday.date)} – ${formatDate(intraday.endDate)} · penutupan sebelum periode ${formatPrice(intraday.prevClose)}`}
+                ? `Candle per menit, sesi ${formatDate(intraday.date)} · penutupan sebelumnya ${formatPrice(intraday.prevClose)}`
+                : `Candle per 5 menit, ${formatDate(intraday.date)} – ${formatDate(intraday.endDate)} · penutupan sebelum periode ${formatPrice(intraday.prevClose)}`}
               {dayChange != null && (
                 <span className={cn("ml-1 font-semibold", dayChange >= 0 ? "text-up" : "text-down")}>
                   ({dayChange >= 0 ? "+" : ""}
@@ -165,40 +205,29 @@ export function StockChartPanel({
               · tertunda ±10 mnt
             </>
           ) : (
-            range === "5d" ? "Harga per 5 menit, 5 hari bursa terakhir." : "Harga per menit sesi bursa terakhir."
+            range === "5d" ? "Candle per 5 menit, 5 hari bursa terakhir." : "Candle per menit, sesi bursa terakhir."
           )}
         </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="Indikator aktif">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-3 rounded-sm bg-up/40" aria-hidden /> Volume
-          </span>
-          {overlays
-            .filter((o) => o.checked)
-            .map((o) => (
-              <span key={o.key} className="inline-flex items-center gap-1.5">
-                <span className={cn("h-0.5 w-3 rounded", o.color)} aria-hidden /> {o.label}
-              </span>
-            ))}
-          {pane !== "none" && <span>Panel bawah: {paneDef?.label}</span>}
-        </div>
       )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label="Indikator aktif">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-3 rounded-sm bg-up/40" aria-hidden /> Volume
+        </span>
+        {overlays
+          .filter((o) => o.checked)
+          .map((o) => (
+            <span key={o.key} className="inline-flex items-center gap-1.5">
+              <span className={cn("h-0.5 w-3 rounded", o.color)} aria-hidden /> {o.label}
+            </span>
+          ))}
+        {pane !== "none" && <span>Panel bawah: {paneDef?.label}</span>}
+      </div>
 
       <div className="relative">
-        {isIntraday ? (
-          intraday ? (
-            <IntradayChart
-              data={intraday}
-              baseLabel={intraday.date === intraday.endDate ? "Penutupan sebelumnya" : "Penutupan sebelum periode"}
-            />
-          ) : (
-            <div className="grid h-[420px] place-items-center rounded-lg bg-muted/40 text-sm text-muted-foreground">
-              {loading ? "Memuat chart intraday…" : "Data intraday tidak tersedia."}
-            </div>
-          )
-        ) : data.length > 0 ? (
+        {(isIntraday ? intradayCandles.length > 0 : data.length > 0) ? (
           <CandlestickChart
-            data={data}
+            data={isIntraday ? intradayCandles : data}
+            intraday={isIntraday}
             pane={pane}
             showSma20={sma20}
             showSma50={sma50}
@@ -210,7 +239,7 @@ export function StockChartPanel({
           />
         ) : (
           <div className="grid h-[420px] place-items-center rounded-lg bg-muted/40 text-sm text-muted-foreground">
-            {loading ? "Memuat chart…" : "Data historis tidak tersedia."}
+            {loading ? "Memuat chart…" : isIntraday ? "Data intraday tidak tersedia." : "Data historis tidak tersedia."}
           </div>
         )}
         {loading && (isIntraday ? intraday : data.length > 0) && (
@@ -232,11 +261,12 @@ export function StockChartPanel({
         )}
       </div>
 
-      {!isIntraday && paneDef && pane !== "none" && (
+      {paneDef && pane !== "none" && (
         <p className="flex gap-2 text-xs text-muted-foreground">
           <Info className="mt-0.5 size-3.5 shrink-0" /> {paneDef.help}
         </p>
       )}
+
 
       {returns && returns.length > 0 && <ReturnsRow returns={returns} active={range} onSelect={setRange} />}
     </div>
@@ -282,6 +312,7 @@ function ReturnsRow({ returns, active, onSelect }: { returns: PeriodReturn[]; ac
     </div>
   );
 }
+
 
 /** Popover indikator: overlay di grafik harga dipisah dari osilator di panel bawah. */
 function IndicatorMenu({
