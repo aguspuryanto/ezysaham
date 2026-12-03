@@ -18,8 +18,7 @@ import { detectSuspension } from "@/lib/suspension";
 import { riskProfile, stockVerdict } from "@/lib/stockVerdict";
 import { analyzeQls } from "@/lib/qls";
 import { analyzeStock } from "@/lib/stockAnalysis";
-import { bedahContext, bedahData, type BedahContext, type BedahSection } from "@/lib/bedahData";
-import { getBedahNarrative } from "@/lib/bedahAi";
+import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
 import type { Fundamentals, Stock } from "@/lib/types";
@@ -27,7 +26,8 @@ import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { AutoRefresh } from "@/components/dashboard/AutoRefresh";
 import { StockChartPanel } from "@/components/charts/StockChartPanel";
-import { BedahDataCard, BedahDataSkeleton } from "@/components/stock/BedahDataCard";
+import { BedahDataCard } from "@/components/stock/BedahDataCard";
+import { AskAiCard } from "@/components/stock/detail/AskAiCard";
 import { AnomalyCard } from "@/components/stock/AnomalyCard";
 import { StockHeader } from "@/components/stock/detail/StockHeader";
 import { VerdictCard } from "@/components/stock/detail/VerdictCard";
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Halaman detail saham — dirancang untuk investor pemula:
- * Header → Kesimpulan sederhana (4 pilar) → Chart + Skenario harga → "Pelajari lebih dalam" (tab) → Bedah data.
+ * Header → Kesimpulan sederhana (4 pilar) → Chart + Murah/Mahal → "Pelajari lebih dalam" (tab) → Bedah data. Tanya AI melayang di kanan.
  * Prinsip: kesimpulan dulu dalam bahasa sehari-hari, angka & istilah teknis di tab saat dibutuhkan.
  * Backup versi sebelumnya: backup/stock-detail-2026-12-03/.
  */
@@ -213,11 +213,11 @@ export default async function StockDetailPage({ params }: Props) {
         </div>
       </Card>
 
-      {/* 5. Analisis mendalam (AI bila kredit tersedia, otomatis kembali ke versi aturan) */}
-      <Suspense fallback={<BedahDataSkeleton symbol={stock.symbol} />}>
-        {/* AI memakai data penutupan harian (bukan harga intraday) agar cache per hari stabil */}
-        <BedahDataAsync stock={closing} fundamentals={fundamentals} ctx={bedahCtx} rules={bedahRules} />
-      </Suspense>
+      {/* Tanya AI — tombol melayang di tepi kanan (tengah layar), membuka panel tanya-jawab */}
+      <AskAiCard symbol={stock.symbol} />
+
+      {/* 6. Bedah data — versi aturan (narasi AI dinonaktifkan; lihat lib/bedahAi.ts untuk mengaktifkan lagi) */}
+      <BedahDataCard symbol={stock.symbol} result={{ source: "rules", sections: bedahRules, reason: "AI dinonaktifkan" }} asOf={stock.lastDate} />
 
       {/* Deteksi anomali oleh AI bila kredit tersedia; otomatis kembali ke versi aturan bila tidak. */}
       {/* <Suspense fallback={<AnomalySkeleton symbol={stock.symbol} />}>
@@ -225,22 +225,6 @@ export default async function StockDetailPage({ params }: Props) {
       </Suspense> */}
     </div>
   );
-}
-
-/** Narasi AI (TokenKoding) bila kredit tersedia; otomatis kembali ke versi aturan bila tidak. */
-async function BedahDataAsync({
-  stock,
-  fundamentals,
-  ctx,
-  rules,
-}: {
-  stock: Stock;
-  fundamentals: Fundamentals | null;
-  ctx: BedahContext;
-  rules: BedahSection[];
-}) {
-  const result = await getBedahNarrative(stock, fundamentals, ctx, rules);
-  return <BedahDataCard symbol={stock.symbol} result={result} asOf={stock.lastDate} />;
 }
 
 /** Deteksi anomali oleh AI bila kredit tersedia; otomatis kembali ke versi aturan bila tidak. */

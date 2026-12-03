@@ -13,6 +13,7 @@ import {
   isTokenKodingBlocked,
   isTokenKodingConfigured,
 } from "./sources/tokenkoding";
+import { FORBIDDEN_ADVICE } from "./ai/guard";
 
 /**
  * Narasi "Bedah Data" oleh AI (TokenKoding), dengan fallback ke versi berbasis aturan bila:
@@ -96,8 +97,7 @@ export function bedahAiInput(stock: Stock, f: Fundamentals | null, ctx: BedahCon
 }
 
 /** Kalimat yang berbau ajakan/rekomendasi transaksi → tolak output AI (pakai versi aturan). */
-const FORBIDDEN =
-  /rekomendasi(nya)?\s+(beli|jual|buy|sell)|layak\s+(di)?beli|segera\s+(beli|jual|masuk|keluar)|(beli|jual|borong|serok)\s+(sekarang|saja)|target\s+harga|strong\s+buy|\bbuy\b|\bsell\b|wajib\s+(beli|punya|dikoleksi)|cuan\s+pasti|pasti\s+(naik|untung)/i;
+const FORBIDDEN = FORBIDDEN_ADVICE;
 
 class InvalidAiOutput extends Error {}
 /** AI sengaja tidak dipanggil (kredit habis / circuit breaker aktif). */
