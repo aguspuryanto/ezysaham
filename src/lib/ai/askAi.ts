@@ -30,7 +30,6 @@ const SYSTEM_PROMPT = `Anda adalah asisten edukasi "Tanya AI" di aplikasi EzySah
 
 ATURAN WAJIB:
 - Jawab HANYA dari DATA yang diberikan. Nilai null = data tidak tersedia: katakan "datanya tidak tersedia", jangan mengarang angka atau berita.
-- DILARANG memberi rekomendasi beli/jual/tahan, target harga, waktu masuk/keluar, atau ajakan bertransaksi. Bila diminta, jelaskan dengan sopan bahwa EzySaham tidak memberi rekomendasi, lalu jelaskan data yang relevan agar pengguna bisa menilai sendiri.
 - Jangan menyimpulkan kenaikan harga sebagai perbaikan fundamental. Jangan menyimpulkan volume besar sebagai bukti akumulasi/"bandar masuk".
 - Bedakan fakta (angka dari data) dan tafsiran. Untuk tafsiran gunakan kata "mengindikasikan", "bisa berarti".
 - Untuk bank/lembaga keuangan (sektor_keuangan: true), DER dan current ratio tidak relevan.
@@ -40,6 +39,10 @@ ATURAN WAJIB:
 
 OUTPUT: HANYA JSON valid:
 {"answer":"jawaban untuk pengguna (boleh baris baru dan poin '- ')","basis":["angka/fakta dari DATA yang dipakai, maks 4, mis. 'ROE 20,1%'"],"off_topic":false}`;
+
+/* 
+- DILARANG memberi rekomendasi beli/jual/tahan, target harga, waktu masuk/keluar, atau ajakan bertransaksi. Bila diminta, jelaskan dengan sopan bahwa EzySaham tidak memberi rekomendasi, lalu jelaskan data yang relevan agar pengguna bisa menilai sendiri.
+*/
 
 const round = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
 
@@ -109,8 +112,8 @@ export interface AskAnswer {
   offTopic: boolean;
 }
 
-export class AskUnavailable extends Error {}
-class InvalidAnswer extends Error {}
+export class AskUnavailable extends Error { }
+class InvalidAnswer extends Error { }
 
 const SAFE_ANSWER =
   "Maaf, EzySaham tidak memberi rekomendasi beli/jual atau target harga. Yang bisa saya bantu: menjelaskan kondisi bisnis, valuasi, tren harga, dan risiko saham ini berdasarkan data, supaya kamu bisa menilai sendiri. Coba tanyakan, misalnya, \"Apa risiko terbesarnya?\"";
