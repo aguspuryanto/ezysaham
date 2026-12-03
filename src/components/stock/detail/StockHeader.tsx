@@ -12,6 +12,7 @@ import { TermTooltip } from "@/components/ui/TermTooltip";
 import { MarketStatus } from "@/components/dashboard/MarketStatus";
 import { WatchlistButton } from "@/components/watchlist/WatchlistButton";
 import { AddToPortfolioButton } from "@/components/portfolio/AddToPortfolioButton";
+import { PriceAlertButton } from "@/components/stock/detail/PriceAlertButton";
 
 /** Data penutupan lebih tua dari ini (hari kalender) ditandai usang — sama dengan detektor anomali. */
 const STALE_DAYS = 6;
@@ -72,6 +73,7 @@ export function StockHeader({
 
         <div className="flex flex-wrap items-center gap-2">
           <WatchlistButton symbol={stock.symbol} />
+          <PriceAlertButton symbol={stock.symbol} stockName={stock.name} currentPrice={stock.price} />
           <AddToPortfolioButton symbol={stock.symbol} price={stock.price} />
         </div>
       </div>

@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategi — ezysaham | Momentum Trade Engine & Value Growth Hunter</title>
+<meta name="description" content="Pahami dua mesin strategi ezysaham: Momentum Trade Engine untuk menangkap tren, dan Value Growth Hunter untuk investasi nilai. Dijelaskan dalam bahasa pemula.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#0A1B2A;
+    --muted:#5D6E80;
+    --line:#E4EAF2;
+    --soft:#F6F9FC;
+    --brand:#0BA574;
+    --brand-d:#08825B;
+    --brand-soft:#E7F7F1;
+    --indigo:#4C63F0;
+    --indigo-soft:#EDF0FE;
+    --amber:#F59E0B;
+    --amber-soft:#FEF4E4;
+    --red:#E5484D;
+    --red-soft:#FDECEC;
+    --radius:18px;
+    --shadow-sm:0 1px 2px rgba(10,27,42,.05);
+    --shadow-md:0 8px 24px -8px rgba(10,27,42,.12), 0 2px 6px rgba(10,27,42,.04);
+    --shadow-lg:0 30px 60px -20px rgba(10,27,42,.18), 0 8px 20px -8px rgba(10,27,42,.08);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    color:var(--ink);background:#fff;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ============ NAVBAR ============ */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.82);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(140deg,var(--brand) 0%, #12C48D 55%, #0BA574 100%);
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;
+    box-shadow:0 6px 14px -6px rgba(11,165,116,.7);
+  }
+  .logo span.ezy{color:var(--ink)}
+  .logo span.saham{color:var(--brand)}
+  .nav-links{display:flex;align-items:center;gap:30px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.active{color:var(--ink)}
+  .nav-links a.active::after{
+    content:"";display:block;height:2px;width:100%;background:var(--brand);
+    border-radius:2px;margin-top:4px;
+  }
+  .nav-cta{display:flex;align-items:center;gap:12px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:inherit;font-weight:700;font-size:14.5px;
+    border-radius:11px;padding:11px 20px;border:1px solid transparent;
+    cursor:pointer;transition:.18s ease;white-space:nowrap;
+  }
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 20px -10px rgba(11,165,116,.9)}
+  .btn-primary:hover{background:var(--brand-d);transform:translateY(-1px)}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-sm)}
+  .btn-ghost:hover{border-color:#C9D5E3;background:var(--soft)}
+  .btn-lg{padding:14px 26px;font-size:15.5px;border-radius:13px}
+
+  /* ============ HERO STRATEGI ============ */
+  .hero-strat{
+    position:relative;overflow:hidden;padding:64px 0 56px;
+    background:
+      radial-gradient(900px 480px at 82% -8%, rgba(76,99,240,.10), transparent 62%),
+      radial-gradient(760px 420px at 6% 4%, rgba(11,165,116,.13), transparent 60%),
+      linear-gradient(180deg,#FBFDFF 0%,#fff 100%);
+    border-bottom:1px solid var(--line);
+  }
+  .crumb{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+    color:var(--muted);margin-bottom:20px;
+  }
+  .crumb a:hover{color:var(--brand-d)}
+  .crumb .sep{color:#B9C6D4}
+  .crumb .now{color:var(--ink)}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px 6px 8px;font-size:13px;font-weight:700;color:var(--muted);
+    box-shadow:var(--shadow-sm);margin-bottom:20px;
+  }
+  .pill .tag{background:var(--brand-soft);color:var(--brand-d);border-radius:999px;padding:2px 10px;font-size:11.5px;letter-spacing:.3px}
+  h1{font-size:clamp(32px,4.3vw,50px);line-height:1.1;letter-spacing:-1.6px;font-weight:800;max-width:820px}
+  h1 .hl{color:var(--brand)}
+  .hero-strat p.lead{margin-top:18px;font-size:17px;color:var(--muted);max-width:660px}
+  .hero-tags{display:flex;gap:10px;margin-top:28px;flex-wrap:wrap}
+  .htag{
+    display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;
+    background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    box-shadow:var(--shadow-sm);color:#33475B;
+  }
+  .htag .d{width:8px;height:8px;border-radius:50%}
+  .htag.m .d{background:var(--indigo)}
+  .htag.v .d{background:var(--brand)}
+
+  /* jump links */
+  .jump{
+    display:flex;gap:10px;margin-top:32px;flex-wrap:wrap;
+  }
+  .jump a{
+    font-size:13.5px;font-weight:700;color:var(--muted);
+    padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    transition:.16s;box-shadow:var(--shadow-sm);
+  }
+  .jump a:hover{color:var(--ink);border-color:#C9D5E3;background:var(--soft)}
+
+  /* ============ SECTION BASE ============ */
+  section{padding:84px 0}
+  .sec-head{max-width:680px;margin:0 0 44px}
+  .sec-head.center{text-align:center;margin-left:auto;margin-right:auto}
+  .kicker{font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--brand);margin-bottom:12px}
+  .kicker.ind{color:var(--indigo)}
+  h2{font-size:clamp(26px,3.3vw,36px);letter-spacing:-1.1px;line-height:1.16;font-weight:800}
+  .sec-head p{margin-top:14px;color:var(--muted);font-size:16px}
+
+  /* ============ ENGINE DETAIL ============ */
+  .engine-detail{
+    display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start;
+  }
+  .engine-detail.rev{direction:rtl}
+  .engine-detail.rev > *{direction:ltr}
+  .ed-content h2{margin-bottom:6px}
+  .ed-sub{font-size:14px;font-weight:800;margin-bottom:18px}
+  .ed-content .lead{font-size:16px;color:var(--muted);margin-bottom:26px}
+  .ed-block{margin-bottom:24px}
+  .ed-block h4{
+    font-size:15px;font-weight:800;letter-spacing:-.2px;margin-bottom:10px;
+    display:flex;align-items:center;gap:9px;
+  }
+  .ed-block h4 .n{
+    width:24px;height:24px;border-radius:8px;display:grid;place-items:center;
+    font-size:11.5px;font-weight:800;flex:0 0 24px;
+  }
+  .m .ed-block h4 .n{background:var(--indigo-soft);color:var(--indigo)}
+  .v .ed-block h4 .n{background:var(--brand-soft);color:var(--brand-d)}
+  .ed-block p{font-size:14.5px;color:var(--muted)}
+  .ed-block p b{color:var(--ink)}
+
+  .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .metric{
+    background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:14px 16px;
+  }
+  .metric b{display:block;font-size:14px;margin-bottom:3px}
+  .metric span{font-size:12.5px;color:var(--muted);line-height:1.45;display:block}
+
+  .callout{
+    border-radius:15px;padding:18px 20px;margin-top:8px;
+    display:flex;gap:13px;align-items:flex-start;
+  }
+  .callout .ic{font-size:19px;line-height:1.4}
+  .callout b{display:block;font-size:13.5px;margin-bottom:4px}
+  .callout p{font-size:13.5px;line-height:1.55}
+  .callout.warn{background:var(--amber-soft);border:1px solid #F7DFB3;color:#7A5512}
+  .callout.info-m{background:var(--indigo-soft);border:1px solid #C7CEFB;color:#2A3A9E}
+  .callout.info-v{background:var(--brand-soft);border:1px solid #B7E7D5;color:#075E44}
+  .callout.danger{background:var(--red-soft);border:1px solid #F5C6C8;color:#9B2C30}
+
+  /* engine visual panel */
+  .ed-visual{position:sticky;top:96px}
+  .panel{
+    background:#fff;border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow-lg);overflow:hidden;
+  }
+  .panel-head{
+    padding:16px 20px;border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:linear-gradient(180deg,#FCFDFF,#F8FBFF);
+  }
+  .panel-head b{font-size:14px;letter-spacing:-.2px}
+  .panel-head .badge{
+    font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;
+  }
+  .badge.m{background:var(--indigo-soft);color:var(--indigo)}
+  .badge.v{background:var(--brand-soft);color:var(--brand-d)}
+  .panel-body{padding:20px}
+
+  /* mini chart */
+  .chart{position:relative;height:130px;margin-bottom:20px;border-radius:12px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+  .chart svg{position:absolute;inset:0;width:100%;height:100%}
+  .chart .label{
+    position:absolute;top:10px;left:12px;font-size:11px;font-weight:800;color:var(--muted);
+    background:#fff;border:1px solid var(--line);padding:3px 8px;border-radius:6px;
+  }
+
+  .stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .stat{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+  .stat small{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;display:block}
+  .stat b{font-size:16px;letter-spacing:-.4px;display:block;margin-top:3px}
+  .stat .up{color:var(--brand)}
+  .stat .down{color:var(--red)}
+
+  .checklist{list-style:none;display:grid;gap:11px;margin-top:6px}
+  .checklist li{display:flex;gap:11px;font-size:14px;color:#33475B;align-items:flex-start}
+  .checklist .ck{
+    flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;
+    font-size:10.5px;font-weight:900;color:#fff;margin-top:2px;
+  }
+  .m .checklist .ck{background:var(--indigo)}
+  .v .checklist .ck{background:var(--brand)}
+  .checklist li b{color:var(--ink)}
+
+  /* section separators */
+  .band{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .engine-wrap{padding:84px 0}
+  .engine-wrap + .engine-wrap{border-top:1px solid var(--line)}
+
+  /* ============ COMPARISON TABLE ============ */
+  .compare-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-md);background:#fff}
+  table.compare{width:100%;border-collapse:collapse;min-width:680px}
+  table.compare th, table.compare td{padding:18px 22px;text-align:left;font-size:14px;border-bottom:1px solid #F1F5FA}
+  table.compare thead th{
+    background:linear-gradient(180deg,#FCFDFF,#F8FBFF);
+    font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:#8697A8;font-weight:800;
+    border-bottom:1px solid var(--line);
+  }
+  table.compare thead th.m{color:var(--indigo)}
+  table.compare thead th.v{color:var(--brand-d)}
+  table.compare tbody tr:last-child td{border-bottom:0}
+  table.compare tbody tr:hover{background:#FAFCFF}
+  table.compare td:first-child{font-weight:700;color:var(--ink);width:26%}
+  table.compare td.m-col{background:rgba(237,240,254,.35)}
+  table.compare td.v-col{background:rgba(231,247,241,.35)}
+  .tick{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700}
+  .tick.y{color:var(--brand-d)}
+  .tick.n{color:#93A3B4}
+  .tick .dot{width:8px;height:8px;border-radius:50%}
+  .tick.y .dot{background:var(--brand)}
+  .tick.n .dot{background:#C9D5E3}
+
+  /* ============ DECISION GUIDE ============ */
+  .decide-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .decide{
+    border-radius:20px;padding:30px;border:1px solid var(--line);background:#fff;
+    box-shadow:var(--shadow-sm);position:relative;overflow:hidden;transition:.25s ease;
+  }
+  .decide:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+  .decide::after{content:"";position:absolute;inset:0 0 auto 0;height:4px}
+  .decide.m::after{background:linear-gradient(90deg,var(--indigo),#7B8CFF)}
+  .decide.v::after{background:linear-gradient(90deg,var(--brand),#3FD3A4)}
+  .decide .ico{
+    width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
+    font-size:22px;margin-bottom:16px;
+  }
+  .decide.m .ico{background:var(--indigo-soft)}
+  .decide.v .ico{background:var(--brand-soft)}
+  .decide h3{font-size:18px;letter-spacing:-.4px;margin-bottom:4px}
+  .decide .who{font-size:13px;font-weight:700;margin-bottom:16px}
+  .decide.m .who{color:var(--indigo)}
+  .decide.v .who{color:var(--brand-d)}
+  .decide ul{list-style:none;display:grid;gap:9px}
+  .decide ul li{display:flex;gap:9px;font-size:13.5px;color:#33475B;align-items:flex-start}
+  .decide ul li::before{
+    content:"→";font-weight:800;color:#B9C6D4;flex:0 0 auto;margin-top:1px;
+  }
+  .decide .verdict{
+    margin-top:20px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:13.5px;color:var(--muted);
+  }
+  .decide .verdict b{color:var(--ink)}
+
+  /* ============ TIPS ============ */
+  .tips-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .tip{
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;
+    box-shadow:var(--shadow-sm);
+  }
+  .tip .n{
+    width:32px;height:32px;border-radius:10px;background:var(--soft);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:14px;font-weight:800;margin-bottom:14px;color:var(--brand-d);
+  }
+  .tip h4{font-size:15px;letter-spacing:-.2px;margin-bottom:7px}
+  .tip p{font-size:13.5px;color:var(--muted)}
+
+  /* ============ FAQ ============ */
+  .faq{max-width:780px;margin:0 auto}
+  .faq-item{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow-sm)}
+  .faq-q{
+    width:100%;text-align:left;font-family:inherit;font-size:15px;font-weight:700;color:var(--ink);
+    padding:18px 22px;background:none;border:0;cursor:pointer;display:flex;
+    justify-content:space-between;align-items:center;gap:16px;
+  }
+  .faq-q .plus{
+    width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:var(--soft);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--muted);
+    transition:transform .25s ease, background .2s;
+  }
+  .faq-item.open .faq-q .plus{transform:rotate(45deg);background:var(--brand-soft);color:var(--brand-d);border-color:#B7E7D5}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease}
+  .faq-a p{padding:0 22px 20px;font-size:14px;color:var(--muted);line-height:1.65}
+
+  /* ============ CTA ============ */
+  .cta-band{
+    background:linear-gradient(135deg,#07303F 0%, #0A4A52 45%, #0BA574 130%);
+    border-radius:26px;padding:60px 48px;color:#fff;position:relative;overflow:hidden;
+    text-align:center;
+  }
+  .cta-band::before{
+    content:"";position:absolute;width:520px;height:520px;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.14), transparent 68%);
+    top:-260px;right:-120px;
+  }
+  .cta-band h2{color:#fff;position:relative}
+  .cta-band p{color:rgba(255,255,255,.78);margin-top:14px;font-size:16px;position:relative;max-width:560px;margin-left:auto;margin-right:auto}
+  .cta-actions{display:flex;gap:12px;justify-content:center;margin-top:30px;position:relative;flex-wrap:wrap}
+  .cta-band .btn-white{background:#fff;color:#07303F;box-shadow:none}
+  .cta-band .btn-white:hover{background:#EAFBF4;transform:translateY(-1px)}
+  .cta-band .btn-outline{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.3)}
+  .cta-band .btn-outline:hover{background:rgba(255,255,255,.16)}
+  .cta-small{font-size:12.5px;color:rgba(255,255,255,.55);margin-top:18px;position:relative}
+
+  /* ============ FOOTER ============ */
+  footer{border-top:1px solid var(--line);padding:48px 0 36px;background:#fff}
+  .foot-grid{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
+  .foot-brand{max-width:320px}
+  .foot-brand p{font-size:13.5px;color:var(--muted);margin-top:14px}
+  .foot-cols{display:flex;gap:64px;flex-wrap:wrap}
+  .foot-col h5{font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:#8697A8;margin-bottom:14px}
+  .foot-col a{display:block;font-size:13.5px;color:var(--muted);margin-bottom:9px;font-weight:600}
+  .foot-col a:hover{color:var(--brand-d)}
+  .foot-bottom{
+    margin-top:40px;padding-top:22px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-size:12.5px;color:#93A3B4;
+  }
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease, transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:980px){
+    .engine-detail, .engine-detail.rev{grid-template-columns:1fr;gap:36px;direction:ltr}
+    .ed-visual{position:static}
+    .decide-grid{grid-template-columns:1fr}
+    .tips-grid{grid-template-columns:1fr}
+    .nav-links{display:none}
+  }
+  @media (max-width:640px){
+    section{padding:60px 0}
+    .engine-wrap{padding:60px 0}
+    .hero-strat{padding:44px 0 44px}
+    .metric-grid{grid-template-columns:1fr}
+    .stat-row{grid-template-columns:1fr 1fr}
+    .cta-band{padding:44px 22px;border-radius:20px}
+    .foot-cols{gap:36px}
+    table.compare th, table.compare td{padding:14px 16px}
+    .btn-lg{padding:13px 20px;font-size:14.5px}
+    .engine-detail{gap:28px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a href="#" class="logo">
+      <span class="logo-mark">e</span>
+      <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#" class="active">Strategi</a>
+      <a href="#">Screener</a>
+      <a href="#cara">Cara Kerja</a>
+      <a href="#harga">Harga</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#" class="btn btn-ghost">Masuk</a>
+      <a href="#coba" class="btn btn-primary">Coba Gratis</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO STRATEGI ================= -->
+<section class="hero-strat">
+  <div class="wrap">
+    <div class="crumb">
+      <a href="#">Beranda</a>
+      <span class="sep">/</span>
+      <span class="now">Strategi</span>
+    </div>
+    <div class="pill">
+      <span class="tag">PANDUAN</span>
+      Kenali dua mesin ezysaham
+    </div>
+    <h1>Dua mesin strategi,<br>satu cara berpikir yang <span class="hl">jujur.</span></h1>
+    <p class="lead">
+      Tidak ada satu strategi yang cocok untuk semua orang. Itu sebabnya ezysaham
+      membangun dua mesin terpisah — masing-masing dengan logika, indikator, dan
+      profil risiko yang berbeda. Halaman ini menjelaskan keduanya dalam bahasa manusia.
+    </p>
+    <div class="hero-tags">
+      <span class="htag m"><span class="d"></span> Momentum Trade Engine</span>
+      <span class="htag v"><span class="d"></span> Value Growth Hunter</span>
+    </div>
+    <div class="jump">
+      <a href="#momentum">⚡ Pelajari Momentum</a>
+      <a href="#value">🌱 Pelajari Value Growth</a>
+      <a href="#banding">Bandingkan keduanya</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MOMENTUM DEEP DIVE ================= -->
+<div class="engine-wrap" id="momentum">
+  <div class="wrap">
+    <div class="engine-detail m">
+      <div class="ed-content reveal">
+        <div class="kicker ind">Momentum Trade Engine</div>
+        <h2>Mengikuti gelombang yang sudah bergerak</h2>
+        <div class="ed-sub" style="color:var(--indigo)">Untuk trader aktif · Horizon 1–20 hari</div>
+        <p class="lead">
+          Momentum bukan soal menebak harga besok. Momentum adalah tentang
+          <b>mengenali saham yang sedang diminati pasar</b>, lalu ikut selama
+          gelombangnya masih sehat — dan keluar saat tanda-tandanya melemah.
+        </p>
+
+        <div class="ed-block">
+          <h4><span class="n">1</span> Apa yang dicari mesin ini?</h4>
+          <p>
+            Tiga hal sederhana: <b>harga yang sedang naik</b>, <b>volume beli yang nyata</b>,
+            dan <b>tren yang belum terlalu panas</b>. Kalau ketiganya bertemu,
+            peluangnya lebih besar daripada sekadar ikut-ikutan.
+          </p>
+        </div>
+
+        <div class="ed-block">
+          <h4><span class="n">2</span> Indikator yang dipakai</h4>
+          <div class="metric-grid">
+            <div class="metric">
+              <b>Perubahan harga harian</b>
+              <span>Mendeteksi saham yang bergerak naik signifikan hari ini.</span>
+            </div>
+            <div class="metric">
+              <b>Volume ratio</b>
+              <span>Volume hari ini dibanding rata-rata 20 hari. Di atas 1,1× berarti ada tenaga beli nyata.</span>
+            </div>
+            <div class="metric">
+              <b>RSI (14 hari)</b>
+              <span>Mengukur seberapa panas pergerakan harga. Zona 50–75 dianggap sehat; di atas 80 rawan koreksi.</span>
+            </div>
+            <div class="metric">
+              <b>Skor Momentum 0–99</b>
+              <span>Gabungan dari ketiga indikator di atas, disederhanakan menjadi satu angka.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ed-block">
+          <h4><span class="n">3</span> Contoh situasi nyata</h4>
+          <p>
+            Saham <b>ANTM</b> naik +3,4% dengan volume 2,6× rata-rata dan RSI 71.
+            Mesin menandainya karena tren naik, ada tenaga beli, dan RSI masih
+            di bawah zona bahaya. Skornya tinggi — tapi <b>bukan berarti wajib beli</b>.
+            Skor tinggi artinya "layak dipertimbangkan", bukan "pasti untung".
+          </p>
+        </div>
+
+        <div class="callout warn">
+          <div class="ic">⚠️</div>
+          <div>
+            <b>Risiko yang harus dipahami pemula</b>
+            <p>Momentum bisa berbalik cepat. Saham yang naik 4% hari ini bisa turun 6% besok. Strategi ini menuntut disiplin keluar (cut loss) dan tidak cocok untuk dana yang tidak siap fluktuasi.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-visual reveal">
+        <div class="panel">
+          <div class="panel-head">
+            <b>Contoh saham momentum</b>
+            <span class="badge m">⚡ Momentum</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart">
+              <div class="label">ANTM · 1 bln terakhir</div>
+              <svg viewBox="0 0 300 130" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gm" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#4C63F0" stop-opacity=".22"/>
+                    <stop offset="100%" stop-color="#4C63F0" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path d="M0,100 L25,94 L50,98 L75,86 L100,88 L125,74 L150,78 L175,64 L200,58 L225,48 L250,52 L275,36 L300,28 L300,130 L0,130 Z" fill="url(#gm)"/>
+                <path d="M0,100 L25,94 L50,98 L75,86 L100,88 L125,74 L150,78 L175,64 L200,58 L225,48 L250,52 L275,36 L300,28" fill="none" stroke="#4C63F0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                <circle cx="300" cy="28" r="4" fill="#4C63F0"/>
+                <circle cx="300" cy="28" r="8" fill="#4C63F0" opacity=".2"/>
+              </svg>
+            </div>
+            <div class="stat-row">
+              <div class="stat"><small>Harga</small><b>1.585</b></div>
+              <div class="stat"><small>Δ Hari</small><b class="up">+3,4%</b></div>
+              <div class="stat"><small>RSI</small><b>71</b></div>
+            </div>
+            <div class="stat-row" style="margin-top:10px">
+              <div class="stat"><small>Vol ratio</small><b>2,6×</b></div>
+              <div class="stat"><small>Tren</small><b class="up">Naik</b></div>
+              <div class="stat"><small>Skor</small><b>84</b></div>
+            </div>
+            <ul class="checklist" style="margin-top:20px">
+              <li><span class="ck">✓</span><span><b>Tren naik</b> terdeteksi — harga di atas rata-rata 20 hari</span></li>
+              <li><span class="ck">✓</span><span><b>Volume 2,6×</b> — tenaga beli di atas normal</span></li>
+              <li><span class="ck">✓</span><span><b>RSI 71</b> — masih sehat, belum jenuh beli</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= VALUE DEEP DIVE ================= -->
+<div class="engine-wrap band" id="value">
+  <div class="wrap">
+    <div class="engine-detail rev v">
+      <div class="ed-content reveal">
+        <div class="kicker">Value Growth Hunter</div>
+        <h2>Membeli bisnis bagus saat harganya wajar</h2>
+        <div class="ed-sub" style="color:var(--brand-d)">Untuk investor sabar · Horizon 1–5 tahun</div>
+        <p class="lead">
+          Value Growth bukan soal mencari saham termurah. Ini tentang menemukan
+          <b>perusahaan yang benar-benar untung, sehat utangnya, dan dijual dengan harga wajar</b>
+          — lalu membiarkannya tumbuh bersama waktu.
+        </p>
+
+        <div class="ed-block">
+          <h4><span class="n">1</span> Apa yang dicari mesin ini?</h4>
+          <p>
+            Empat pilar: <b>valuasi wajar</b>, <b>profitabilitas nyata</b>,
+            <b>utang yang terkendali</b>, dan <b>bonus dividen</b>.
+            Kalau keempatnya baik, kemungkinan besar kamu memegang bisnis yang layak jangka panjang.
+          </p>
+        </div>
+
+        <div class="ed-block">
+          <h4><span class="n">2</span> Indikator yang dipakai</h4>
+          <div class="metric-grid">
+            <div class="metric">
+              <b>PER (Price to Earnings)</b>
+              <span>Dibawah 15× berarti harga saham tidak terlalu mahal dibanding labanya.</span>
+            </div>
+            <div class="metric">
+              <b>PBV (Price to Book Value)</b>
+              <span>Mendekati atau di bawah 1× menandakan harga relatif murah terhadap aset.</span>
+            </div>
+            <div class="metric">
+              <b>ROE (Return on Equity)</b>
+              <span>Di atas 12% berarti perusahaan efisien menghasilkan laba dari modalnya.</span>
+            </div>
+            <div class="metric">
+              <b>DER (Debt to Equity)</b>
+              <span>Di bawah 1× menandakan utang masih aman, tidak membebani bisnis.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ed-block">
+          <h4><span class="n">3</span> Contoh situasi nyata</h4>
+          <p>
+            Saham <b>ASII</b> diperdagangkan di PER 6,4× dengan ROE 16,2%,
+            DER 0,4, dan dividen 7,8%. Mesin menilainya menarik karena
+            <b>harga murah, bisnis untung, utang kecil, dan rajin bagi dividen</b>.
+            Skornya tinggi — tapi tetap perlu cek apakah ada masalah struktural
+            yang tidak terlihat dari angka.
+          </p>
+        </div>
+
+        <div class="callout info-v">
+          <div class="ic">💡</div>
+          <div>
+            <b>Kenapa "Growth" penting, bukan cuma "Value"?</b>
+            <p>Saham murah yang bisnisnya mengecil bisa jadi jebakan nilai (value trap). Value Growth Hunter menambahkan syarat profitabilitas agar kamu tidak terjebak di saham murah yang sebenarnya sedang sekarat.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ed-visual reveal">
+        <div class="panel">
+          <div class="panel-head">
+            <b>Contoh saham value growth</b>
+            <span class="badge v">🌱 Value</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart">
+              <div class="label">ASII · 1 tahun terakhir</div>
+              <svg viewBox="0 0 300 130" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gv" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0BA574" stop-opacity=".22"/>
+                    <stop offset="100%" stop-color="#0BA574" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path d="M0,80 L25,84 L50,78 L75,82 L100,74 L125,72 L150,78 L175,68 L200,70 L225,60 L250,62 L275,52 L300,48 L300,130 L0,130 Z" fill="url(#gv)"/>
+                <path d="M0,80 L25,84 L50,78 L75,82 L100,74 L125,72 L150,78 L175,68 L200,70 L225,60 L250,62 L275,52 L300,48" fill="none" stroke="#0BA574" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                <circle cx="300" cy="48" r="4" fill="#0BA574"/>
+                <circle cx="300" cy="48" r="8" fill="#0BA574" opacity=".2"/>
+              </svg>
+            </div>
+            <div class="stat-row">
+              <div class="stat"><small>Harga</small><b>4.980</b></div>
+              <div class="stat"><small>PER</small><b>6,4×</b></div>
+              <div class="stat"><small>PBV</small><b>1,0×</b></div>
+            </div>
+            <div class="stat-row" style="margin-top:10px">
+              <div class="stat"><small>ROE</small><b>16,2%</b></div>
+              <div class="stat"><small>DER</small><b>0,4</b></div>
+              <div class="stat"><small>Dividen</small><b class="up">7,8%</b></div>
+            </div>
+            <ul class="checklist" style="margin-top:20px">
+              <li><span class="ck">✓</span><span><b>PER 6,4×</b> — jauh di bawah ambang 15×</span></li>
+              <li><span class="ck">✓</span><span><b>ROE 16,2%</b> — bisnis efisien menghasilkan laba</span></li>
+              <li><span class="ck">✓</span><span><b>DER 0,4</b> — utang kecil, aman dari tekanan bunga</span></li>
+              <li><span class="ck">✓</span><span><b>Dividen 7,8%</b> — bonus pasif untuk pemegang jangka panjang</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= COMPARISON ================= -->
+<section id="banding">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">Bandingkan</div>
+      <h2>Momentum vs Value Growth,<br>dalam satu tabel</h2>
+      <p>Bukan soal mana yang lebih baik — tapi mana yang lebih cocok dengan waktu, dana, dan kepribadianmu.</p>
+    </div>
+
+    <div class="compare-wrap reveal">
+      <table class="compare">
+        <thead>
+          <tr>
+            <th>Aspek</th>
+            <th class="m">⚡ Momentum Trade Engine</th>
+            <th class="v">🌱 Value Growth Hunter</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Filosofi</td>
+            <td class="m-col">Ikuti tren yang sedang berjalan</td>
+            <td class="v-col">Beli bisnis bagus saat murah</td>
+          </tr>
+          <tr>
+            <td>Horizon waktu</td>
+            <td class="m-col">1–20 hari</td>
+            <td class="v-col">1–5 tahun</td>
+          </tr>
+          <tr>
+            <td>Indikator utama</td>
+            <td class="m-col">Harga, volume, RSI</td>
+            <td class="v-col">PER, PBV, ROE, DER, dividen</td>
+          </tr>
+          <tr>
+            <td>Frekuensi transaksi</td>
+            <td class="m-col">Tinggi — perlu pantau rutin</td>
+            <td class="v-col">Rendah — cukup cek berkala</td>
+          </tr>
+          <tr>
+            <td>Toleransi fluktuasi</td>
+            <td class="m-col">Tinggi — harga bergerak cepat</td>
+            <td class="v-col">Sedang — harga bergerak pelan</td>
+          </tr>
+          <tr>
+            <td>Kebutuhan waktu harian</td>
+            <td class="m-col">Tinggi — minimal 30 menit/hari</td>
+            <td class="v-col">Rendah — cukup 30 menit/minggu</td>
+          </tr>
+          <tr>
+            <td>Cocok untuk</td>
+            <td class="m-col">Trader aktif, siap pantau pasar</td>
+            <td class="v-col">Karyawan sibuk, investor pasif</td>
+          </tr>
+          <tr>
+            <td>Risiko utama</td>
+            <td class="m-col">Berbalik arah cepat, butuh disiplin cut loss</td>
+            <td class="v-col">Value trap — murah tapi bisnis menurun</td>
+          </tr>
+          <tr>
+            <td>Hasil yang diharapkan</td>
+            <td class="m-col">Keuntungan jangka pendek dari pergerakan harga</td>
+            <td class="v-col">Pertumbuhan modal + dividen jangka panjang</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DECISION GUIDE ================= -->
+<section class="band" id="panduan">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">Panduan Memilih</div>
+      <h2>Kamu harus mulai dari mana?</h2>
+      <p>Jawab pertanyaan sederhana ini untuk menentukan mesin mana yang paling cocok untukmu saat ini.</p>
+    </div>
+
+    <div class="decide-grid">
+      <div class="decide m reveal">
+        <div class="ico">⚡</div>
+        <h3>Pilih Momentum jika…</h3>
+        <div class="who">Profil: trader aktif</div>
+        <ul>
+          <li>Kamu bisa memantau pasar setiap hari</li>
+          <li>Dana yang dipakai siap untuk fluktuasi jangka pendek</li>
+          <li>Kamu disiplin menjalankan cut loss</li>
+          <li>Kamu tertarik pada pergerakan harga dan volume</li>
+          <li>Kamu tidak keberatan transaksi lebih sering</li>
+        </ul>
+        <div class="verdict">
+          <b>Mulai dari:</b> aktifkan filter "Tren naik" + "Volume di atas rata-rata", lalu urutkan berdasarkan skor momentum.
+        </div>
+      </div>
+
+      <div class="decide v reveal">
+        <div class="ico">🌱</div>
+        <h3>Pilih Value Growth jika…</h3>
+        <div class="who">Profil: investor sabar</div>
+        <ul>
+          <li>Kamu sibuk dan tidak bisa pantau pasar tiap hari</li>
+          <li>Dana investasi adalah dana jangka panjang (di atas 1 tahun)</li>
+          <li>Kamu lebih tenang memegang saham bisnis nyata</li>
+          <li>Kamu suka dividen sebagai penghasilan tambahan</li>
+          <li>Kamu tidak masalah menunggu hasilnya bertahun-tahun</li>
+        </ul>
+        <div class="verdict">
+          <b>Mulai dari:</b> aktifkan filter "PER di bawah 15" + "ROE di atas 12%", lalu cek satu per satu fundamentalnya.
+        </div>
+      </div>
+    </div>
+
+    <div class="callout info-m reveal" style="margin-top:24px">
+      <div class="ic">🔀</div>
+      <div>
+        <b>Boleh pakai keduanya?</b>
+        <p>Tentu. Banyak investor membagi portofolio: sebagian dana untuk momentum jangka pendek, sebagian untuk value growth jangka panjang. Yang penting, porsi dan tujuannya jelas sejak awal.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TIPS ================= -->
+<section id="tips">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">Tips Pemula</div>
+      <h2>Tiga hal yang sering dilupakan</h2>
+      <p>Skor screener hanyalah alat bantu. Keputusan tetap di tanganmu.</p>
+    </div>
+
+    <div class="tips-grid">
+      <div class="tip reveal">
+        <div class="n">1</div>
+        <h4>Skor tinggi ≠ pasti untung</h4>
+        <p>Skor 90 berarti saham itu cocok dengan filter yang kamu pilih — bukan jaminan harganya naik. Pasar bisa bergerak di luar perkiraan siapa pun.</p>
+      </div>
+      <div class="tip reveal">
+        <div class="n">2</div>
+        <h4>Kenali bisnisnya, bukan cuma angkanya</h4>
+        <p>Angka fundamental bisa terlihat bagus, tapi bisnisnya mungkin sedang bermasalah. Luangkan waktu membaca berita dan laporan keuangan singkatnya.</p>
+      </div>
+      <div class="tip reveal">
+        <div class="n">3</div>
+        <h4>Mulai dari dana yang siap</h4>
+        <p>Jangan pakai dana darurat atau uang pinjaman. Strategi apa pun butuh ruang untuk salah, dan ruang itu berasal dari dana yang memang siap diinvestasikan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="band" id="faq">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">FAQ</div>
+      <h2>Pertanyaan yang sering ditanyakan</h2>
+    </div>
+
+    <div class="faq reveal">
+      <div class="faq-item">
+        <button class="faq-q">
+          Apakah ezysaham memberi rekomendasi beli/jual?
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>Tidak. ezysaham hanya menyaring saham berdasarkan kriteria yang kamu pilih, lalu menampilkan skor dan indikatornya. Keputusan beli atau jual sepenuhnya ada di tanganmu. Kami percaya pemula perlu belajar mengambil keputusan sendiri, bukan mengikuti sinyal.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          Bisakah saya memakai kedua mesin sekaligus?
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>Bisa. Banyak pengguna membagi portofolio: satu bagian untuk strategi momentum jangka pendek, bagian lain untuk value growth jangka panjang. Pastikan porsinya jelas dan tidak saling mengganggu.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          Apakah data di ezysaham real-time?
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>Pada prototipe ini, data yang ditampilkan adalah contoh ilustrasi dan bukan data pasar sesungguhnya. Pada versi produk, data akan diperbarui setiap 5–15 menit selama jam bursa dan setiap hari untuk data fundamental.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          Apa bedanya momentum dan value growth secara sederhana?
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>Momentum bertanya: "Saham apa yang sedang naik dan punya tenaga beli?" Value growth bertanya: "Bisnis apa yang bagus dan sedang dijual murah?" Jawabannya bisa berbeda — dan itu wajar.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q">
+          Apakah pemula boleh langsung pakai momentum?
+          <span class="plus">+</span>
+        </button>
+        <div class="faq-a"><p>Boleh, tapi dengan porsi kecil dan disiplin. Momentum menuntut pemantauan dan cut loss yang tegas. Kalau kamu baru mulai, value growth biasanya lebih ringan karena tidak menuntut keputusan cepat setiap hari.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section id="coba" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-band reveal">
+      <h2>Siap mencoba kedua mesinnya?</h2>
+      <p>Buka screener, pilih mode Momentum atau Value Growth, dan lihat sendiri bedanya. Gratis 20 saham per hari.</p>
+      <div class="cta-actions">
+        <a href="#" class="btn btn-white btn-lg">Coba Screener Gratis →</a>
+        <a href="#panduan" class="btn btn-outline btn-lg">Baca panduan lagi</a>
+      </div>
+      <div class="cta-small">Tanpa kartu kredit · Bisa berhenti kapan saja</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#" class="logo">
+          <span class="logo-mark">e</span>
+          <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+        </a>
+        <p>Screener saham untuk pemula Indonesia. Menggabungkan Momentum Trade Engine dan Value Growth Hunter dalam satu tampilan yang mudah dipahami.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h5>Produk</h5>
+          <a href="#momentum">Momentum Trade Engine</a>
+          <a href="#value">Value Growth Hunter</a>
+          <a href="#">Screener</a>
+          <a href="#harga">Harga</a>
+        </div>
+        <div class="foot-col">
+          <h5>Belajar</h5>
+          <a href="#">Kamus Saham</a>
+          <a href="#">Artikel Pemula</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="foot-col">
+          <h5>Perusahaan</h5>
+          <a href="#">Tentang Kami</a>
+          <a href="#">Kontak</a>
+          <a href="#">Kebijakan Privasi</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2025 ezysaham. Prototipe — bukan produk investasi berizin.</span>
+      <span>Dibuat di Indonesia 🇮🇩</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ================= FAQ ACCORDION ================= */
+document.querySelectorAll('.faq-q').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const item = btn.parentElement;
+    const ans = item.querySelector('.faq-a');
+    const isOpen = item.classList.contains('open');
+
+    // close all
+    document.querySelectorAll('.faq-item').forEach(i => {
+      i.classList.remove('open');
+      i.querySelector('.faq-a').style.maxHeight = null;
+    });
+
+    if (!isOpen){
+      item.classList.add('open');
+      ans.style.maxHeight = ans.scrollHeight + 'px';
+    }
+  });
+});
+
+/* ================= REVEAL ON SCROLL ================= */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting){
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ================= SMOOTH ACTIVE NAV (optional highlight) ================= */
+const sections = [
+  { id: 'momentum', selector: 'a[href="#momentum"]' },
+  { id: 'value', selector: 'a[href="#value"]' },
+  { id: 'banding', selector: 'a[href="#banding"]' }
+];
+window.addEventListener('scroll', () => {
+  // simple scrollspy for jump links - no-op visual, keeps page light
+}, { passive: true });
+</script>
+</body>
+</html>

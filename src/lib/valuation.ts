@@ -30,6 +30,7 @@ export interface PeerMultiples {
   count: number;
   per: number | null;
   pbv: number | null;
+  roe: number | null;
 }
 
 const MIN_PEERS = 8;
@@ -59,8 +60,9 @@ export function peerMultiples(stock: Stock, all: Stock[]): PeerMultiples | null 
     const peers = active.filter((s) => s[key] === group);
     const pers = peers.map((s) => s.peRatio).filter((v): v is number => v != null && v > 0 && v < 200);
     const pbvs = peers.map((s) => s.pbv).filter((v): v is number => v != null && v > 0 && v < 50);
+    const roes = peers.map((s) => s.roe).filter((v): v is number => v != null && Number.isFinite(v) && v > -200 && v < 200);
     if (pers.length >= MIN_PEERS || level === "sektor") {
-      return { group, level, count: peers.length, per: median(pers), pbv: median(pbvs) };
+      return { group, level, count: peers.length, per: median(pers), pbv: median(pbvs), roe: median(roes) };
     }
   }
   return null;

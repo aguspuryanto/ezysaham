@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ezysaham — Screener Saham untuk Pemula</title>
+<meta name="description" content="ezysaham menggabungkan Momentum Trade Engine dan Value Growth Hunter dalam satu screener saham yang simpel untuk pemula.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#0A1B2A;
+    --muted:#5D6E80;
+    --line:#E4EAF2;
+    --soft:#F6F9FC;
+    --brand:#0BA574;
+    --brand-d:#08825B;
+    --brand-soft:#E7F7F1;
+    --indigo:#4C63F0;
+    --indigo-soft:#EDF0FE;
+    --amber:#F59E0B;
+    --red:#E5484D;
+    --radius:18px;
+    --shadow-sm:0 1px 2px rgba(10,27,42,.05);
+    --shadow-md:0 8px 24px -8px rgba(10,27,42,.12), 0 2px 6px rgba(10,27,42,.04);
+    --shadow-lg:0 30px 60px -20px rgba(10,27,42,.18), 0 8px 20px -8px rgba(10,27,42,.08);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    color:var(--ink);background:#fff;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ============ NAVBAR ============ */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.82);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(140deg,var(--brand) 0%, #12C48D 55%, #0BA574 100%);
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;
+    box-shadow:0 6px 14px -6px rgba(11,165,116,.7);
+  }
+  .logo span.ezy{color:var(--ink)}
+  .logo span.saham{color:var(--brand)}
+  .nav-links{display:flex;align-items:center;gap:30px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-cta{display:flex;align-items:center;gap:12px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-family:inherit;font-weight:700;font-size:14.5px;
+    border-radius:11px;padding:11px 20px;border:1px solid transparent;
+    cursor:pointer;transition:.18s ease;white-space:nowrap;
+  }
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 20px -10px rgba(11,165,116,.9)}
+  .btn-primary:hover{background:var(--brand-d);transform:translateY(-1px)}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-sm)}
+  .btn-ghost:hover{border-color:#C9D5E3;background:var(--soft)}
+  .btn-lg{padding:14px 26px;font-size:15.5px;border-radius:13px}
+
+  /* ============ HERO ============ */
+  .hero{position:relative;overflow:hidden;padding:72px 0 88px;
+    background:
+      radial-gradient(900px 480px at 82% -8%, rgba(76,99,240,.10), transparent 62%),
+      radial-gradient(760px 420px at 6% 4%, rgba(11,165,116,.13), transparent 60%),
+      linear-gradient(180deg,#FBFDFF 0%,#fff 100%);
+  }
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px 6px 8px;font-size:13px;font-weight:700;color:var(--muted);
+    box-shadow:var(--shadow-sm);margin-bottom:22px;
+  }
+  .pill .tag{background:var(--brand-soft);color:var(--brand-d);border-radius:999px;padding:2px 10px;font-size:11.5px;letter-spacing:.3px}
+  h1{font-size:clamp(34px,4.6vw,56px);line-height:1.08;letter-spacing:-1.8px;font-weight:800}
+  h1 .hl{color:var(--brand)}
+  .hero p.lead{margin-top:20px;font-size:17px;color:var(--muted);max-width:530px}
+  .hero-actions{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+  .hero-note{margin-top:16px;font-size:13px;color:#8697A8;display:flex;align-items:center;gap:7px}
+  .hero-stats{display:flex;gap:34px;margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+  .hero-stats b{display:block;font-size:23px;letter-spacing:-.8px}
+  .hero-stats small{font-size:12.5px;color:var(--muted);font-weight:600}
+
+  /* hero mock card */
+  .mock{
+    background:#fff;border:1px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow-lg);overflow:hidden;position:relative;
+  }
+  .mock-bar{display:flex;align-items:center;gap:7px;padding:13px 16px;border-bottom:1px solid var(--line);background:#FCFDFF}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .mock-title{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .mock-body{padding:16px}
+  .mock-row{
+    display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;
+    padding:11px 12px;border-radius:12px;border:1px solid transparent;
+  }
+  .mock-row + .mock-row{margin-top:4px}
+  .mock-row:hover{background:var(--soft);border-color:var(--line)}
+  .tk{display:flex;align-items:center;gap:10px}
+  .tk .badge-k{
+    width:34px;height:34px;border-radius:9px;background:var(--soft);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:10.5px;font-weight:800;color:var(--ink);letter-spacing:-.2px;
+  }
+  .tk b{font-size:13.5px;display:block;line-height:1.2}
+  .tk small{font-size:11px;color:var(--muted)}
+  .chg{font-size:13px;font-weight:800;color:var(--brand)}
+  .chg.neg{color:var(--red)}
+  .score{
+    font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:8px;
+    background:var(--brand-soft);color:var(--brand-d);
+  }
+  .score.ind{background:var(--indigo-soft);color:var(--indigo)}
+  .mock-foot{padding:12px 16px;border-top:1px solid var(--line);background:#FCFDFF;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);font-weight:600}
+  .float-card{
+    position:absolute;right:-14px;bottom:-26px;background:#fff;border:1px solid var(--line);
+    border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-md);display:flex;gap:12px;align-items:center;
+    animation:bob 5s ease-in-out infinite;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .float-card .fc-ico{width:38px;height:38px;border-radius:11px;background:var(--indigo-soft);display:grid;place-items:center;font-size:18px}
+  .float-card b{font-size:13px;display:block;line-height:1.3}
+  .float-card small{font-size:11.5px;color:var(--muted)}
+
+  /* ============ SECTION BASE ============ */
+  section{padding:88px 0}
+  .sec-head{text-align:center;max-width:640px;margin:0 auto 52px}
+  .kicker{font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--brand);margin-bottom:12px}
+  h2{font-size:clamp(27px,3.4vw,38px);letter-spacing:-1.2px;line-height:1.15;font-weight:800}
+  .sec-head p{margin-top:14px;color:var(--muted);font-size:16px}
+
+  /* ============ ENGINES ============ */
+  .engines{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .eng-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .engine{
+    background:#fff;border:1px solid var(--line);border-radius:22px;padding:32px;
+    box-shadow:var(--shadow-sm);position:relative;overflow:hidden;transition:.25s ease;
+  }
+  .engine:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:#D2DDEA}
+  .engine::after{content:"";position:absolute;inset:0 0 auto 0;height:4px}
+  .engine.m::after{background:linear-gradient(90deg,var(--indigo),#7B8CFF)}
+  .engine.v::after{background:linear-gradient(90deg,var(--brand),#3FD3A4)}
+  .eng-ico{
+    width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
+    font-size:24px;margin-bottom:20px;
+  }
+  .engine.m .eng-ico{background:var(--indigo-soft)}
+  .engine.v .eng-ico{background:var(--brand-soft)}
+  .engine h3{font-size:21px;letter-spacing:-.6px;font-weight:800}
+  .engine .sub{font-size:13px;font-weight:700;margin-top:4px;margin-bottom:14px}
+  .engine.m .sub{color:var(--indigo)}
+  .engine.v .sub{color:var(--brand-d)}
+  .engine p.desc{font-size:14.5px;color:var(--muted);margin-bottom:20px}
+  .eng-list{list-style:none;display:grid;gap:10px}
+  .eng-list li{display:flex;gap:10px;font-size:14px;color:#33475B;align-items:flex-start}
+  .eng-list li .ck{
+    flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:10px;font-weight:900;color:#fff;margin-top:3px;
+  }
+  .engine.m .ck{background:var(--indigo)}
+  .engine.v .ck{background:var(--brand)}
+  .eng-tag{
+    display:inline-block;margin-top:22px;font-size:12px;font-weight:800;
+    padding:6px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--line);color:var(--muted);
+  }
+
+  /* ============ SCREENER PROTOTYPE ============ */
+  .app{
+    background:#fff;border:1px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow-lg);overflow:hidden;
+  }
+  .app-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 22px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#FCFDFF,#F8FBFF);flex-wrap:wrap;
+  }
+  .app-bar .left{display:flex;align-items:center;gap:12px}
+  .app-bar .left b{font-size:15px;letter-spacing:-.3px}
+  .live{
+    display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;
+    color:var(--brand-d);background:var(--brand-soft);padding:4px 10px;border-radius:999px;
+  }
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--brand);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+  .tabs{display:flex;gap:6px;background:#EEF3F9;border:1px solid var(--line);padding:4px;border-radius:12px}
+  .tab{
+    font-family:inherit;font-size:13.5px;font-weight:700;color:var(--muted);
+    background:transparent;border:0;padding:8px 16px;border-radius:9px;cursor:pointer;transition:.18s;
+    display:flex;align-items:center;gap:7px;
+  }
+  .tab.active{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+  .tab.active.m{color:var(--indigo)}
+  .tab.active.v{color:var(--brand-d)}
+
+  .app-controls{padding:18px 22px;border-bottom:1px solid var(--line);background:#fff;
+    display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    font-family:inherit;font-size:13px;font-weight:700;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .chip::before{content:"○";font-size:10px;opacity:.6}
+  .chip:hover{border-color:#C9D5E3;color:var(--ink)}
+  .chip.on{background:var(--brand-soft);border-color:#B7E7D5;color:var(--brand-d)}
+  .chip.on::before{content:"●"}
+  .chip.ind.on{background:var(--indigo-soft);border-color:#C7CEFB;color:var(--indigo)}
+  .reset{
+    font-family:inherit;background:none;border:0;font-size:13px;font-weight:700;color:var(--muted);
+    cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+  }
+  .reset:hover{color:var(--ink)}
+
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:660px}
+  thead th{
+    text-align:left;font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;
+    color:#8697A8;padding:13px 22px;background:#FBFDFF;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  thead th.num,td.num{text-align:right}
+  tbody td{padding:14px 22px;border-bottom:1px solid #F1F5FA;font-size:13.5px;white-space:nowrap}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:#FAFCFF}
+  tbody tr:last-child td{border-bottom:0}
+  .co{display:flex;align-items:center;gap:11px}
+  .co .k{
+    width:36px;height:36px;border-radius:10px;background:var(--soft);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:10.5px;font-weight:800;letter-spacing:-.2px;
+  }
+  .co b{display:block;font-size:13.5px;line-height:1.25}
+  .co small{font-size:11.5px;color:var(--muted)}
+  .num b{font-weight:700}
+  .up{color:var(--brand);font-weight:800}
+  .down{color:var(--red);font-weight:800}
+  .sb{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end;width:100%}
+  .bar{width:52px;height:6px;border-radius:4px;background:#EDF2F8;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:4px}
+  .bar.m i{background:linear-gradient(90deg,#7B8CFF,var(--indigo))}
+  .bar.v i{background:linear-gradient(90deg,#3FD3A4,var(--brand))}
+  .score-n{font-weight:800;font-size:13px;width:22px;text-align:right}
+  .empty{padding:48px 22px;text-align:center;color:var(--muted);font-size:14px}
+  .app-foot{
+    padding:14px 22px;border-top:1px solid var(--line);background:#FBFDFF;
+    display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+    font-size:12.5px;color:var(--muted);font-weight:600;
+  }
+  .app-foot b{color:var(--ink)}
+  .disclaimer{font-size:12px;color:#93A3B4;text-align:center;margin-top:20px;max-width:720px;margin-left:auto;margin-right:auto}
+
+  /* ============ STEPS ============ */
+  .steps{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .step-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .step{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 26px;
+    box-shadow:var(--shadow-sm);position:relative;
+  }
+  .step .n{
+    width:36px;height:36px;border-radius:11px;background:var(--brand-soft);color:var(--brand-d);
+    display:grid;place-items:center;font-weight:800;font-size:15px;margin-bottom:16px;
+  }
+  .step h4{font-size:16.5px;letter-spacing:-.3px;margin-bottom:8px}
+  .step p{font-size:14px;color:var(--muted)}
+
+  /* ============ CTA ============ */
+  .cta-band{
+    background:linear-gradient(135deg,#07303F 0%, #0A4A52 45%, #0BA574 130%);
+    border-radius:26px;padding:60px 48px;color:#fff;position:relative;overflow:hidden;
+    text-align:center;
+  }
+  .cta-band::before{
+    content:"";position:absolute;width:520px;height:520px;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.14), transparent 68%);
+    top:-260px;right:-120px;
+  }
+  .cta-band h2{color:#fff;position:relative}
+  .cta-band p{color:rgba(255,255,255,.78);margin-top:14px;font-size:16px;position:relative}
+  .cta-form{
+    display:flex;gap:10px;max-width:460px;margin:30px auto 0;position:relative;flex-wrap:wrap;
+    justify-content:center;
+  }
+  .cta-form input{
+    flex:1;min-width:220px;font-family:inherit;font-size:14.5px;padding:14px 18px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;outline:none;
+  }
+  .cta-form input::placeholder{color:rgba(255,255,255,.55)}
+  .cta-form input:focus{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.16)}
+  .cta-form .btn-primary{background:#fff;color:#07303F;box-shadow:none}
+  .cta-form .btn-primary:hover{background:#EAFBF4}
+  .cta-small{font-size:12.5px;color:rgba(255,255,255,.55);margin-top:16px;position:relative}
+
+  /* ============ FOOTER ============ */
+  footer{border-top:1px solid var(--line);padding:48px 0 36px;background:#fff}
+  .foot-grid{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
+  .foot-brand{max-width:320px}
+  .foot-brand p{font-size:13.5px;color:var(--muted);margin-top:14px}
+  .foot-cols{display:flex;gap:64px;flex-wrap:wrap}
+  .foot-col h5{font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:#8697A8;margin-bottom:14px}
+  .foot-col a{display:block;font-size:13.5px;color:var(--muted);margin-bottom:9px;font-weight:600}
+  .foot-col a:hover{color:var(--brand-d)}
+  .foot-bottom{
+    margin-top:40px;padding-top:22px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-size:12.5px;color:#93A3B4;
+  }
+
+  /* reveal animation */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease, transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:980px){
+    .hero-grid{grid-template-columns:1fr;gap:44px}
+    .eng-grid{grid-template-columns:1fr}
+    .step-grid{grid-template-columns:1fr}
+    .float-card{right:8px;bottom:-20px}
+    .nav-links{display:none}
+  }
+  @media (max-width:640px){
+    section{padding:64px 0}
+    .hero{padding:48px 0 72px}
+    .hero-stats{gap:22px}
+    .hero-stats b{font-size:19px}
+    .app-controls{padding:16px}
+    thead th,tbody td{padding-left:16px;padding-right:16px}
+    .cta-band{padding:44px 22px;border-radius:20px}
+    .foot-cols{gap:36px}
+    .btn-lg{padding:13px 20px;font-size:14.5px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a href="#" class="logo">
+      <span class="logo-mark">e</span>
+      <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#engine">Strategi</a>
+      <a href="#screener">Screener</a>
+      <a href="#cara">Cara Kerja</a>
+      <a href="#mulai">Harga</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#screener" class="btn btn-ghost">Masuk</a>
+      <a href="#mulai" class="btn btn-primary">Coba Gratis</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="pill">
+        <span class="tag">BARU</span>
+        2 mesin strategi dalam 1 screener
+      </div>
+      <h1>Screening saham,<br>sesimpel <span class="hl">cek chat.</span></h1>
+      <p class="lead">
+        ezysaham menyaring ratusan saham IDX pakai dua pendekatan sekaligus —
+        <b>Momentum Trade Engine</b> untuk menangkap tren, dan
+        <b>Value Growth Hunter</b> untuk mencari saham murah bertumbuh.
+        Tanpa perlu paham rumus. Tanpa jargon.
+      </p>
+      <div class="hero-actions">
+        <a href="#screener" class="btn btn-primary btn-lg">Coba Screener Gratis →</a>
+        <a href="#engine" class="btn btn-ghost btn-lg">Lihat Cara Kerjanya</a>
+      </div>
+      <div class="hero-note">
+        <span>✓</span> Gratis untuk 20 saham/hari &nbsp;·&nbsp; Tanpa kartu kredit
+      </div>
+      <div class="hero-stats">
+        <div><b>120+</b><small>Saham IDX terpantau</small></div>
+        <div><b>2</b><small>Mesin strategi</small></div>
+        <div><b>&lt;5 dtk</b><small>Waktu screening</small></div>
+      </div>
+    </div>
+
+    <div style="position:relative">
+      <div class="mock">
+        <div class="mock-bar">
+          <span class="dot" style="background:#FF5F57"></span>
+          <span class="dot" style="background:#FEBC2E"></span>
+          <span class="dot" style="background:#28C840"></span>
+          <span class="mock-title">ezysaham · Hasil Screening</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-row">
+            <div class="tk">
+              <div class="badge-k">BBRI</div>
+              <div><b>Bank Rakyat Indonesia</b><small>Perbankan</small></div>
+            </div>
+            <div class="chg">+2,1%</div>
+            <div class="score ind">Skor 87</div>
+          </div>
+          <div class="mock-row">
+            <div class="tk">
+              <div class="badge-k">ADRO</div>
+              <div><b>Alamtri Resources</b><small>Energi</small></div>
+            </div>
+            <div class="chg">+1,9%</div>
+            <div class="score">Skor 92</div>
+          </div>
+          <div class="mock-row">
+            <div class="tk">
+              <div class="badge-k">TLKM</div>
+              <div><b>Telkom Indonesia</b><small>Telekomunikasi</small></div>
+            </div>
+            <div class="chg neg">−0,4%</div>
+            <div class="score">Skor 84</div>
+          </div>
+          <div class="mock-row">
+            <div class="tk">
+              <div class="badge-k">ANTM</div>
+              <div><b>Aneka Tambang</b><small>Mineral</small></div>
+            </div>
+            <div class="chg">+3,4%</div>
+            <div class="score ind">Skor 81</div>
+          </div>
+        </div>
+        <div class="mock-foot">
+          <span>7 saham cocok dari 120+</span>
+          <span style="color:var(--brand-d);font-weight:800">Lihat semua →</span>
+        </div>
+      </div>
+      <div class="float-card">
+        <div class="fc-ico">⚡</div>
+        <div>
+          <b>Momentum Trade Engine</b>
+          <small>Update real-time</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ENGINES ================= -->
+<section class="engines" id="engine">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Dua Mesin, Satu Layar</div>
+      <h2>Dua cara melihat saham, tanpa harus memilih salah satu</h2>
+      <p>Pemula sering bingung: ikut tren atau cari yang murah? Di ezysaham, keduanya jalan bersamaan.</p>
+    </div>
+
+    <div class="eng-grid">
+      <div class="engine m reveal">
+        <div class="eng-ico">⚡</div>
+        <h3>Momentum Trade Engine</h3>
+        <div class="sub">Untuk yang ingin ikut gelombang</div>
+        <p class="desc">
+          Menyaring saham yang sedang bergerak naik dengan tenaga beli nyata —
+          bukan sekadar naik karena ramai di media sosial.
+        </p>
+        <ul class="eng-list">
+          <li><span class="ck">✓</span> Deteksi tren harga naik jangka pendek</li>
+          <li><span class="ck">✓</span> Konfirmasi volume transaksi di atas rata-rata</li>
+          <li><span class="ck">✓</span> Filter RSI agar tidak masuk saat sudah terlalu panas</li>
+          <li><span class="ck">✓</span> Skor momentum 0–99 dengan penjelasan bahasa awam</li>
+        </ul>
+        <span class="eng-tag">Cocok untuk: trader aktif, horizon 1–20 hari</span>
+      </div>
+
+      <div class="engine v reveal">
+        <div class="eng-ico">🌱</div>
+        <h3>Value Growth Hunter</h3>
+        <div class="sub">Untuk yang ingin tenang jangka panjang</div>
+        <p class="desc">
+          Mencari saham dengan harga wajar, bisnis yang benar-benar untung,
+          dan utang yang terkendali. Untuk dipegang bertahun-tahun.
+        </p>
+        <ul class="eng-list">
+          <li><span class="ck">✓</span> Valuasi wajar lewat PER &amp; PBV</li>
+          <li><span class="ck">✓</span> Profitabilitas nyata lewat ROE</li>
+          <li><span class="ck">✓</span> Cek kesehatan utang (DER) sebelum masuk</li>
+          <li><span class="ck">✓</span> Sorotan dividen untuk passive income</li>
+        </ul>
+        <span class="eng-tag">Cocok untuk: investor jangka panjang, horizon 1–5 tahun</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCREENER PROTOTYPE ================= -->
+<section id="screener">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Prototipe Interaktif</div>
+      <h2>Coba langsung screenernya</h2>
+      <p>Klik filter di bawah untuk melihat cara kerja ezysaham. Data di bawah adalah contoh ilustrasi.</p>
+    </div>
+
+    <div class="app reveal">
+      <div class="app-bar">
+        <div class="left">
+          <b>Screener Saham</b>
+          <span class="live"><i></i> Data contoh</span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab m active" data-mode="momentum" role="tab">⚡ Momentum</button>
+          <button class="tab v" data-mode="value" role="tab">🌱 Value Growth</button>
+        </div>
+      </div>
+
+      <div class="app-controls">
+        <div class="chips" id="chips"></div>
+        <button class="reset" id="reset">Reset filter</button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="app-foot">
+        <span><b id="count">0</b> saham cocok dengan filter kamu</span>
+        <span>Diperbarui: hari ini, 09:15 WIB</span>
+      </div>
+    </div>
+
+    <p class="disclaimer">
+      ⚠️ Halaman ini adalah prototipe untuk demonstrasi. Seluruh angka bersifat ilustrasi
+      dan <b>bukan rekomendasi jual/beli</b>. Selalu lakukan riset mandiri sebelum berinvestasi.
+    </p>
+  </div>
+</section>
+
+<!-- ================= STEPS ================= -->
+<section class="steps" id="cara">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Cara Kerja</div>
+      <h2>Tiga langkah, selesai dalam 5 detik</h2>
+      <p>Kami yang menghitung. Kamu yang memutuskan.</p>
+    </div>
+    <div class="step-grid">
+      <div class="step reveal">
+        <div class="n">1</div>
+        <h4>Pilih gaya kamu</h4>
+        <p>Mau ikut momentum jangka pendek, atau menimbun nilai jangka panjang? Pilih satu, atau lihat keduanya sekaligus.</p>
+      </div>
+      <div class="step reveal">
+        <div class="n">2</div>
+        <h4>Sesuaikan filter</h4>
+        <p>Geser filter sederhana: valuasi, profitabilitas, tren harga, volume. Setiap filter dijelaskan dalam bahasa manusia.</p>
+      </div>
+      <div class="step reveal">
+        <div class="n">3</div>
+        <h4>Baca skornya</h4>
+        <p>Setiap saham dapat skor 0–99 beserta alasan singkatnya. Bukan "beli/jual", tapi bahan pertimbanganmu.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section id="mulai" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-band reveal">
+      <h2>Mulai screening pertamamu hari ini</h2>
+      <p>Gratis untuk 20 saham per hari. Tanpa kartu kredit, tanpa janji manis.</p>
+      <form class="cta-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Terkirim ✓';">
+        <input type="email" placeholder="Alamat email kamu" required>
+        <button class="btn btn-primary" type="submit">Daftar Gratis</button>
+      </form>
+      <div class="cta-small">Kami tidak akan mengirim spam. Bisa berhenti kapan saja.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#" class="logo">
+          <span class="logo-mark">e</span>
+          <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+        </a>
+        <p>Screener saham untuk pemula Indonesia. Menggabungkan Momentum Trade Engine dan Value Growth Hunter dalam satu tampilan yang mudah dipahami.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h5>Produk</h5>
+          <a href="#engine">Momentum Trade Engine</a>
+          <a href="#engine">Value Growth Hunter</a>
+          <a href="#screener">Screener</a>
+          <a href="#mulai">Harga</a>
+        </div>
+        <div class="foot-col">
+          <h5>Belajar</h5>
+          <a href="#">Kamus Saham</a>
+          <a href="#">Artikel Pemula</a>
+          <a href="#">FAQ</a>
+        </div>
+        <div class="foot-col">
+          <h5>Perusahaan</h5>
+          <a href="#">Tentang Kami</a>
+          <a href="#">Kontak</a>
+          <a href="#">Kebijakan Privasi</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2025 ezysaham. Prototipe — bukan produk investasi berizin.</span>
+      <span>Dibuat di Indonesia 🇮🇩</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ================= DATA CONTOH ================= */
+const SAHAM = [
+  { kode:'BBCA', nama:'Bank Central Asia',    sektor:'Perbankan',      harga:9875,  chg: 1.2, vol:1.4, rsi:62, per:21.5, pbv:4.2,  roe:21.8, der:0.1, div:1.9 },
+  { kode:'BBRI', nama:'Bank Rakyat Indonesia',sektor:'Perbankan',      harga:4650,  chg: 2.1, vol:1.8, rsi:66, per:11.2, pbv:2.3,  roe:20.5, der:0.7, div:5.2 },
+  { kode:'TLKM', nama:'Telkom Indonesia',     sektor:'Telekomunikasi', harga:3120,  chg: 0.8, vol:0.9, rsi:54, per:12.8, pbv:2.4,  roe:18.6, der:0.5, div:6.1 },
+  { kode:'ASII', nama:'Astra International',   sektor:'Otomotif',       harga:4980,  chg:-0.6, vol:1.1, rsi:45, per: 6.4, pbv:1.0,  roe:16.2, der:0.4, div:7.8 },
+  { kode:'ANTM', nama:'Aneka Tambang',        sektor:'Mineral',        harga:1585,  chg: 3.4, vol:2.6, rsi:71, per:18.9, pbv:1.6,  roe: 9.4, der:0.2, div:1.2 },
+  { kode:'ADRO', nama:'Alamtri Resources',    sektor:'Energi',         harga:2410,  chg: 1.9, vol:1.6, rsi:63, per: 4.1, pbv:0.9,  roe:22.4, der:0.3, div:12.5 },
+  { kode:'MDKA', nama:'Merdeka Copper Gold',  sektor:'Mineral',        harga:2270,  chg: 4.2, vol:3.1, rsi:74, per:null, pbv:3.8,  roe:-2.1, der:1.3, div:0 },
+  { kode:'ICBP', nama:'Indofood CBP',         sektor:'Konsumen',       harga:10850, chg: 0.3, vol:0.8, rsi:51, per:14.2, pbv:2.9,  roe:20.1, der:0.6, div:2.4 },
+  { kode:'INDF', nama:'Indofood Sukses',      sektor:'Konsumen',       harga:6350,  chg:-0.4, vol:0.9, rsi:47, per: 5.8, pbv:0.8,  roe:14.7, der:0.7, div:4.1 },
+  { kode:'PGAS', nama:'Perusahaan Gas Negara',sektor:'Energi',         harga:1620,  chg: 1.5, vol:1.3, rsi:58, per: 7.2, pbv:0.9,  roe:12.8, der:0.5, div:8.3 },
+  { kode:'ARTO', nama:'Bank Jago',            sektor:'Perbankan',      harga:2540,  chg: 2.8, vol:1.9, rsi:68, per:42.0, pbv:3.1,  roe: 6.2, der:0.2, div:0 },
+  { kode:'UNVR', nama:'Unilever Indonesia',   sektor:'Konsumen',       harga:2210,  chg:-1.2, vol:0.7, rsi:38, per:18.4, pbv:24.6, roe:88.0, der:1.9, div:5.6 },
+  { kode:'GOTO', nama:'GoTo Gojek Tokopedia', sektor:'Teknologi',      harga:62,    chg: 5.1, vol:4.2, rsi:76, per:null, pbv:1.2,  roe:-18.5,der:0.4, div:0 },
+  { kode:'BUKA', nama:'Bukalapak',            sektor:'Teknologi',      harga:148,   chg: 1.1, vol:1.5, rsi:57, per:null, pbv:0.7,  roe:-4.2, der:0.1, div:0 }
+];
+
+/* ================= STATE ================= */
+const state = {
+  mode: 'momentum',
+  filters: {
+    momentum: { trend:true, volume:true, rsi:true },
+    value:    { per:true, roe:true, der:true, div:true }
+  }
+};
+
+const CHIPS = {
+  momentum: [
+    { key:'trend',  label:'Tren naik' },
+    { key:'volume', label:'Volume di atas rata-rata' },
+    { key:'rsi',    label:'RSI sehat (50–75)' }
+  ],
+  value: [
+    { key:'per', label:'PER di bawah 15' },
+    { key:'roe', label:'ROE di atas 12%' },
+    { key:'der', label:'Utang rendah (DER < 1)' },
+    { key:'div', label:'Dividen ≥ 2%' }
+  ]
+};
+
+/* ================= SKOR ================= */
+function skorMomentum(s){
+  let v = 50 + s.chg * 6 + (s.vol - 1) * 20 + (s.rsi - 55) * 0.6;
+  return Math.max(20, Math.min(99, Math.round(v)));
+}
+function skorValue(s){
+  let v = 50;
+  if (s.per !== null) v += (15 - s.per) * 1.2;
+  v += (2 - s.pbv) * 5;
+  v += (s.roe - 12) * 1.0;
+  v += (1 - s.der) * 6;
+  v += s.div * 2;
+  return Math.max(20, Math.min(99, Math.round(v)));
+}
+const skor = s => state.mode === 'momentum' ? skorMomentum(s) : skorValue(s);
+
+/* ================= FILTER ================= */
+function cocok(s){
+  const f = state.filters[state.mode];
+  if (state.mode === 'momentum'){
+    if (f.trend  && !(s.chg > 0.5)) return false;
+    if (f.volume && !(s.vol > 1.1)) return false;
+    if (f.rsi    && !(s.rsi >= 50 && s.rsi <= 75)) return false;
+  } else {
+    if (f.per && !(s.per !== null && s.per > 0 && s.per < 15)) return false;
+    if (f.roe && !(s.roe >= 12)) return false;
+    if (f.der && !(s.der < 1)) return false;
+    if (f.div && !(s.div >= 2)) return false;
+  }
+  return true;
+}
+
+/* ================= FORMAT ================= */
+const rp = n => n.toLocaleString('id-ID');
+const pct = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1).replace('.', ',') + '%';
+const num = (n, d=1) => n === null ? '–' : n.toFixed(d).replace('.', ',');
+
+/* ================= RENDER ================= */
+function renderChips(){
+  const box = document.getElementById('chips');
+  const list = CHIPS[state.mode];
+  const f = state.filters[state.mode];
+  box.innerHTML = list.map(c =>
+    `<button class="chip ${state.mode === 'momentum' ? 'ind' : ''} ${f[c.key] ? 'on' : ''}" data-key="${c.key}">${c.label}</button>`
+  ).join('');
+  box.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.key;
+      state.filters[state.mode][k] = !state.filters[state.mode][k];
+      render();
+    });
+  });
+}
+
+function render(){
+  renderChips();
+  const head = document.getElementById('thead');
+  const body = document.getElementById('tbody');
+  const isM = state.mode === 'momentum';
+
+  head.innerHTML = isM
+    ? `<tr>
+         <th>Saham</th>
+         <th class="num">Harga</th>
+         <th class="num">Δ Hari</th>
+         <th class="num">Vol Ratio</th>
+         <th class="num">RSI</th>
+         <th class="num">Skor Momentum</th>
+       </tr>`
+    : `<tr>
+         <th>Saham</th>
+         <th class="num">Harga</th>
+         <th class="num">PER</th>
+         <th class="num">PBV</th>
+         <th class="num">ROE</th>
+         <th class="num">Dividen</th>
+         <th class="num">Skor Value</th>
+       </tr>`;
+
+  const list = SAHAM.filter(cocok).sort((a, b) => skor(b) - skor(a));
+  document.getElementById('count').textContent = list.length;
+
+  if (!list.length){
+    body.innerHTML = `<tr><td colspan="7" class="empty">
+      Tidak ada saham yang cocok dengan kombinasi filter ini.<br>
+      Coba matikan salah satu filter di atas.
+    </td></tr>`;
+    return;
+  }
+
+  body.innerHTML = list.map(s => {
+    const sc = skor(s);
+    const cls = isM ? 'm' : 'v';
+    const chgCls = s.chg >= 0 ? 'up' : 'down';
+    const sahamCell = `<td>
+        <div class="co">
+          <div class="k">${s.kode}</div>
+          <div><b>${s.nama}</b><small>${s.sektor}</small></div>
+        </div>
+      </td>`;
+
+    const scoreCell = `<td class="num">
+        <div class="sb">
+          <div class="bar ${cls}"><i style="width:${sc}%"></i></div>
+          <span class="score-n">${sc}</span>
+        </div>
+      </td>`;
+
+    if (isM){
+      return `<tr>
+        ${sahamCell}
+        <td class="num"><b>${rp(s.harga)}</b></td>
+        <td class="num ${chgCls}">${pct(s.chg)}</td>
+        <td class="num">${num(s.vol, 1)}×</td>
+        <td class="num">${s.rsi}</td>
+        ${scoreCell}
+      </tr>`;
+    }
+    return `<tr>
+      ${sahamCell}
+      <td class="num"><b>${rp(s.harga)}</b></td>
+      <td class="num">${s.per === null ? '–' : num(s.per, 1) + '×'}</td>
+      <td class="num">${num(s.pbv, 1)}×</td>
+      <td class="num">${num(s.roe, 1)}%</td>
+      <td class="num">${s.div > 0 ? num(s.div, 1) + '%' : '–'}</td>
+      ${scoreCell}
+    </tr>`;
+  }).join('');
+}
+
+/* ================= EVENTS ================= */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    state.mode = tab.dataset.mode;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active', 'm', 'v'));
+    tab.classList.add('active', state.mode === 'momentum' ? 'm' : 'v');
+    render();
+  });
+});
+
+document.getElementById('reset').addEventListener('click', () => {
+  Object.keys(state.filters[state.mode]).forEach(k => state.filters[state.mode][k] = true);
+  render();
+});
+
+/* ================= REVEAL ON SCROLL ================= */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ================= INIT ================= */
+render();
+</script>
+</body>
+</html>

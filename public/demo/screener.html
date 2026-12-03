@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screener Saham — ezysaham | Momentum & Value Growth</title>
+<meta name="description" content="Screener saham ezysaham: saring saham IDX dengan Momentum Trade Engine dan Value Growth Hunter dalam satu layar. Cocok untuk pemula.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#0A1B2A;
+    --muted:#5D6E80;
+    --line:#E4EAF2;
+    --soft:#F6F9FC;
+    --brand:#0BA574;
+    --brand-d:#08825B;
+    --brand-soft:#E7F7F1;
+    --indigo:#4C63F0;
+    --indigo-soft:#EDF0FE;
+    --amber:#F59E0B;
+    --amber-soft:#FEF4E4;
+    --red:#E5484D;
+    --red-soft:#FDECEC;
+    --shadow-sm:0 1px 2px rgba(10,27,42,.05);
+    --shadow-md:0 8px 24px -8px rgba(10,27,42,.12), 0 2px 6px rgba(10,27,42,.04);
+    --shadow-lg:0 30px 60px -20px rgba(10,27,42,.18), 0 8px 20px -8px rgba(10,27,42,.08);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    color:var(--ink);background:#fff;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ============ NAVBAR ============ */
+  .nav{
+    position:sticky;top:0;z-index:60;
+    background:rgba(255,255,255,.82);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(140deg,var(--brand) 0%, #12C48D 55%, #0BA574 100%);
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;
+    box-shadow:0 6px 14px -6px rgba(11,165,116,.7);
+  }
+  .logo span.ezy{color:var(--ink)}
+  .logo span.saham{color:var(--brand)}
+  .nav-links{display:flex;align-items:center;gap:30px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .nav-links a{position:relative}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.active{color:var(--ink)}
+  .nav-links a.active::after{
+    content:"";position:absolute;left:0;right:0;bottom:-24px;height:2px;
+    background:var(--brand);border-radius:2px;
+  }
+  .nav-cta{display:flex;align-items:center;gap:12px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-weight:700;font-size:14.5px;
+    border-radius:11px;padding:11px 20px;border:1px solid transparent;
+    cursor:pointer;transition:.18s ease;white-space:nowrap;
+  }
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 20px -10px rgba(11,165,116,.9)}
+  .btn-primary:hover{background:var(--brand-d);transform:translateY(-1px)}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-sm)}
+  .btn-ghost:hover{border-color:#C9D5E3;background:var(--soft)}
+  .btn-lg{padding:14px 26px;font-size:15.5px;border-radius:13px}
+
+  /* ============ HERO ============ */
+  .hero-scr{
+    position:relative;overflow:hidden;padding:48px 0 40px;
+    background:
+      radial-gradient(820px 420px at 88% -10%, rgba(76,99,240,.10), transparent 62%),
+      radial-gradient(700px 380px at 4% 0%, rgba(11,165,116,.12), transparent 60%),
+      linear-gradient(180deg,#FBFDFF 0%,#fff 100%);
+    border-bottom:1px solid var(--line);
+  }
+  .crumb{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+    color:var(--muted);margin-bottom:18px;
+  }
+  .crumb a:hover{color:var(--brand-d)}
+  .crumb .sep{color:#B9C6D4}
+  .crumb .now{color:var(--ink)}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px 6px 8px;font-size:13px;font-weight:700;color:var(--muted);
+    box-shadow:var(--shadow-sm);margin-bottom:18px;
+  }
+  .pill .tag{background:var(--brand-soft);color:var(--brand-d);border-radius:999px;padding:2px 10px;font-size:11.5px;letter-spacing:.3px}
+  h1{font-size:clamp(30px,4vw,46px);line-height:1.1;letter-spacing:-1.5px;font-weight:800;max-width:780px}
+  h1 .hl{color:var(--brand)}
+  .hero-scr p.lead{margin-top:16px;font-size:16.5px;color:var(--muted);max-width:640px}
+  .hero-mini{display:flex;gap:26px;margin-top:26px;flex-wrap:wrap}
+  .hero-mini div{font-size:13px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .hero-mini .d{width:8px;height:8px;border-radius:50%}
+  .hero-mini .d.m{background:var(--indigo)}
+  .hero-mini .d.v{background:var(--brand)}
+  .hero-mini .d.g{background:#93A3B4}
+
+  /* ============ SECTION ============ */
+  section{padding:64px 0}
+  .kicker{font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--brand);margin-bottom:12px}
+  h2{font-size:clamp(25px,3.2vw,34px);letter-spacing:-1.1px;line-height:1.16;font-weight:800}
+  .sec-head{max-width:680px;margin:0 auto 40px;text-align:center}
+  .sec-head p{margin-top:12px;color:var(--muted);font-size:15.5px}
+
+  /* ============ PRESETS ============ */
+  .preset-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+  .preset-label{font-size:12.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#8697A8;margin-right:4px}
+  .preset{
+    display:inline-flex;align-items:center;gap:9px;font-size:13.5px;font-weight:700;
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 15px;
+    cursor:pointer;color:var(--muted);transition:.16s;box-shadow:var(--shadow-sm);
+  }
+  .preset:hover{border-color:#C9D5E3;color:var(--ink);transform:translateY(-1px)}
+  .preset .pi{font-size:15px}
+  .preset.active{background:var(--brand-soft);border-color:#B7E7D5;color:var(--brand-d);box-shadow:0 6px 16px -10px rgba(11,165,116,.8)}
+
+  /* ============ APP ============ */
+  .app{
+    background:#fff;border:1px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow-lg);overflow:hidden;
+  }
+  .app-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 22px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#FCFDFF,#F8FBFF);flex-wrap:wrap;
+  }
+  .app-bar .left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .app-bar .left b{font-size:15px;letter-spacing:-.3px}
+  .live{
+    display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;
+    color:var(--brand-d);background:var(--brand-soft);padding:4px 10px;border-radius:999px;
+  }
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--brand);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+
+  .app-bar .right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;background:#EEF3F9;border:1px solid var(--line);padding:4px;border-radius:12px}
+  .tab{
+    font-size:13.5px;font-weight:700;color:var(--muted);
+    background:transparent;border:0;padding:8px 15px;border-radius:9px;cursor:pointer;transition:.18s;
+    display:flex;align-items:center;gap:7px;white-space:nowrap;
+  }
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+  .tab.active.m{color:var(--indigo)}
+  .tab.active.v{color:var(--brand-d)}
+  .tab.active.b{color:var(--ink)}
+
+  .sort-wrap{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .sort-wrap select{
+    font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;
+    cursor:pointer;outline:none;box-shadow:var(--shadow-sm);
+  }
+  .sort-wrap select:focus{border-color:var(--brand)}
+
+  /* filters */
+  .filters{padding:18px 22px 20px;border-bottom:1px solid var(--line);background:#fff}
+  .filters-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .filter-groups{display:flex;gap:26px;flex-wrap:wrap;flex:1}
+  .filter-group{min-width:0}
+  .fg-label{
+    font-size:11.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+    margin-bottom:9px;display:flex;align-items:center;gap:6px;
+  }
+  .fg-label.m{color:var(--indigo)}
+  .fg-label.v{color:var(--brand-d)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    font-size:13px;font-weight:700;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .chip::before{content:"○";font-size:10px;opacity:.55}
+  .chip:hover{border-color:#C9D5E3;color:var(--ink)}
+  .chip.on{background:var(--brand-soft);border-color:#B7E7D5;color:var(--brand-d)}
+  .chip.on::before{content:"●"}
+  .chip.m.on{background:var(--indigo-soft);border-color:#C7CEFB;color:var(--indigo)}
+  .reset{
+    background:none;border:0;font-size:13px;font-weight:700;color:var(--muted);
+    cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;
+    padding:8px 2px;
+  }
+  .reset:hover{color:var(--ink)}
+
+  .filters-bottom{
+    display:flex;align-items:center;gap:26px;flex-wrap:wrap;
+    margin-top:18px;padding-top:18px;border-top:1px dashed var(--line);
+  }
+  .fe-field{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .fe-field > span{white-space:nowrap}
+  .fe-field select{
+    font-family:inherit;font-size:13px;font-weight:700;color:var(--ink);
+    border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;
+    cursor:pointer;outline:none;box-shadow:var(--shadow-sm);
+  }
+  .fe-field select:focus{border-color:var(--brand)}
+  .range-wrap{display:flex;align-items:center;gap:10px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:150px;height:5px;border-radius:4px;
+    background:linear-gradient(90deg,var(--brand) 0%,var(--brand) var(--fill,0%),#E4EAF2 var(--fill,0%),#E4EAF2 100%);
+    outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:#fff;border:3px solid var(--brand);cursor:pointer;
+    box-shadow:0 2px 6px rgba(10,27,42,.2);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:17px;height:17px;border-radius:50%;background:#fff;border:3px solid var(--brand);
+    cursor:pointer;box-shadow:0 2px 6px rgba(10,27,42,.2);
+  }
+  .range-val{font-weight:800;color:var(--brand-d);min-width:24px;text-align:right}
+  .star-chip.on{background:var(--amber-soft);border-color:#F7DFB3;color:#7A5512}
+  .star-chip.on::before{content:"★"}
+  .star-chip::before{content:"☆";font-size:12px;opacity:1}
+
+  /* table */
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:640px}
+  thead th{
+    text-align:left;font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;
+    color:#8697A8;padding:12px 20px;background:#FBFDFF;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  thead th.num,td.num{text-align:right}
+  thead th.mh{color:var(--indigo)}
+  thead th.vh{color:var(--brand-d)}
+  tbody td{padding:13px 20px;border-bottom:1px solid #F1F5FA;font-size:13.5px;white-space:nowrap}
+  tbody tr{cursor:pointer;transition:background .15s}
+  tbody tr:hover{background:#F7FBFF}
+  tbody tr:last-child td{border-bottom:0}
+  .co{display:flex;align-items:center;gap:11px}
+  .co .k{
+    width:36px;height:36px;border-radius:10px;background:var(--soft);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:10.5px;font-weight:800;letter-spacing:-.2px;flex:0 0 36px;
+  }
+  .co b{display:block;font-size:13.5px;line-height:1.25}
+  .co small{font-size:11.5px;color:var(--muted)}
+  .num b{font-weight:700}
+  .up{color:var(--brand);font-weight:800}
+  .down{color:var(--red);font-weight:800}
+  .flat{color:var(--muted);font-weight:800}
+  .score-cell{display:inline-flex;align-items:center;gap:9px;justify-content:flex-end;width:100%}
+  .bar{width:52px;height:6px;border-radius:4px;background:#EDF2F8;overflow:hidden;flex:0 0 52px}
+  .bar i{display:block;height:100%;border-radius:4px}
+  .bar.m i{background:linear-gradient(90deg,#7B8CFF,var(--indigo))}
+  .bar.v i{background:linear-gradient(90deg,#3FD3A4,var(--brand))}
+  .score-n{font-weight:800;font-size:13px;min-width:22px;text-align:right}
+  .score-n.m{color:var(--indigo)}
+  .score-n.v{color:var(--brand-d)}
+  .tag-mini{
+    font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.2px;
+  }
+  .tag-mini.both{background:var(--brand-soft);color:var(--brand-d)}
+  .empty{padding:56px 22px;text-align:center}
+  .empty .ei{font-size:32px;margin-bottom:10px}
+  .empty b{display:block;font-size:15px;margin-bottom:6px}
+  .empty p{font-size:13.5px;color:var(--muted);max-width:380px;margin:0 auto}
+
+  .app-foot{
+    padding:13px 22px;border-top:1px solid var(--line);background:#FBFDFF;
+    display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+    font-size:12.5px;color:var(--muted);font-weight:600;
+  }
+  .app-foot b{color:var(--ink)}
+  .disclaimer{
+    font-size:12px;color:#93A3B4;text-align:center;margin-top:18px;max-width:760px;
+    margin-left:auto;margin-right:auto;line-height:1.6;
+  }
+
+  /* ============ PENJELASAN FILTER ============ */
+  .explain-sec{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .explain-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .explain-col{
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px;
+    box-shadow:var(--shadow-sm);
+  }
+  .explain-col.m{border-top:4px solid var(--indigo)}
+  .explain-col.v{border-top:4px solid var(--brand)}
+  .explain-col h3{font-size:17px;letter-spacing:-.4px;margin-bottom:4px;display:flex;align-items:center;gap:9px}
+  .explain-col .sub{font-size:12.5px;font-weight:700;margin-bottom:18px}
+  .explain-col.m .sub{color:var(--indigo)}
+  .explain-col.v .sub{color:var(--brand-d)}
+  .def{display:flex;gap:12px;padding:13px 0;border-bottom:1px dashed var(--line)}
+  .def:last-child{border-bottom:0;padding-bottom:0}
+  .def .dn{
+    flex:0 0 30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    font-size:11px;font-weight:800;
+  }
+  .explain-col.m .dn{background:var(--indigo-soft);color:var(--indigo)}
+  .explain-col.v .dn{background:var(--brand-soft);color:var(--brand-d)}
+  .def b{display:block;font-size:13.5px;margin-bottom:2px}
+  .def span{font-size:13px;color:var(--muted);line-height:1.5}
+
+  /* ============ CTA ============ */
+  .cta-band{
+    background:linear-gradient(135deg,#07303F 0%, #0A4A52 45%, #0BA574 130%);
+    border-radius:26px;padding:56px 48px;color:#fff;position:relative;overflow:hidden;
+    text-align:center;
+  }
+  .cta-band::before{
+    content:"";position:absolute;width:520px;height:520px;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.14), transparent 68%);
+    top:-260px;right:-120px;
+  }
+  .cta-band h2{color:#fff;position:relative}
+  .cta-band p{color:rgba(255,255,255,.78);margin-top:14px;font-size:16px;position:relative;max-width:560px;margin-left:auto;margin-right:auto}
+  .cta-actions{display:flex;gap:12px;justify-content:center;margin-top:28px;position:relative;flex-wrap:wrap}
+  .btn-white{background:#fff;color:#07303F;box-shadow:none}
+  .btn-white:hover{background:#EAFBF4;transform:translateY(-1px)}
+  .btn-outline{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.3)}
+  .btn-outline:hover{background:rgba(255,255,255,.16)}
+  .cta-small{font-size:12.5px;color:rgba(255,255,255,.55);margin-top:18px;position:relative}
+
+  /* ============ FOOTER ============ */
+  footer{border-top:1px solid var(--line);padding:46px 0 34px;background:#fff}
+  .foot-grid{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
+  .foot-brand{max-width:320px}
+  .foot-brand p{font-size:13.5px;color:var(--muted);margin-top:14px}
+  .foot-cols{display:flex;gap:64px;flex-wrap:wrap}
+  .foot-col h5{font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:#8697A8;margin-bottom:14px}
+  .foot-col a{display:block;font-size:13.5px;color:var(--muted);margin-bottom:9px;font-weight:600}
+  .foot-col a:hover{color:var(--brand-d)}
+  .foot-bottom{
+    margin-top:38px;padding-top:20px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-size:12.5px;color:#93A3B4;
+  }
+
+  /* ============ DRAWER ============ */
+  .drawer-backdrop{
+    position:fixed;inset:0;background:rgba(10,27,42,.38);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+    opacity:0;pointer-events:none;transition:.25s;z-index:90;
+  }
+  .drawer-backdrop.open{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;height:100%;width:440px;max-width:100%;background:#fff;
+    box-shadow:-24px 0 70px -24px rgba(10,27,42,.35);z-index:100;
+    transform:translateX(102%);transition:transform .32s cubic-bezier(.4,0,.2,1);
+    display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:none}
+  .drawer-head{
+    padding:18px 22px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;
+    background:linear-gradient(180deg,#FCFDFF,#F9FCFF);
+  }
+  .dh-co{display:flex;align-items:center;gap:12px;min-width:0}
+  .dh-co .k{
+    width:42px;height:42px;border-radius:12px;background:#fff;border:1px solid var(--line);
+    display:grid;place-items:center;font-size:11.5px;font-weight:800;flex:0 0 42px;
+  }
+  .dh-co b{display:block;font-size:14.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dh-co small{font-size:12px;color:var(--muted)}
+  .dh-actions{display:flex;gap:8px;flex:0 0 auto}
+  .icon-btn{
+    width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    display:grid;place-items:center;font-size:16px;cursor:pointer;transition:.16s;color:var(--muted);
+  }
+  .icon-btn:hover{background:var(--soft);color:var(--ink)}
+  .icon-btn.starred{background:var(--amber-soft);border-color:#F7DFB3;color:#C77D08}
+  .drawer-body{padding:20px 22px 28px;overflow-y:auto;flex:1}
+  .price-row{display:flex;align-items:flex-end;gap:12px;margin-bottom:20px}
+  .price-row .p{font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1}
+  .price-row .c{font-size:14px;font-weight:800;padding-bottom:2px}
+  .price-row .lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+
+  .score-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+  .sc{border-radius:14px;padding:14px;border:1px solid var(--line)}
+  .sc.m{background:linear-gradient(180deg,#F7F8FF,#fff);border-color:#DDE2FC}
+  .sc.v{background:linear-gradient(180deg,#F4FCF8,#fff);border-color:#CFEFE2}
+  .sc small{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:6px}
+  .sc.m small{color:var(--indigo)}
+  .sc.v small{color:var(--brand-d)}
+  .sc b{font-size:24px;letter-spacing:-1px;line-height:1;display:block;margin-bottom:9px}
+  .sc .bar{width:100%;flex:none;height:7px;border-radius:5px}
+
+  .drawer-sec{margin-bottom:22px}
+  .drawer-sec > h4{
+    font-size:11.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;
+    color:#8697A8;margin-bottom:11px;
+  }
+  .dr-chart{
+    height:110px;border-radius:13px;background:var(--soft);border:1px solid var(--line);
+    position:relative;overflow:hidden;
+  }
+  .dr-chart .cap{
+    position:absolute;top:9px;left:11px;font-size:10.5px;font-weight:800;color:var(--muted);
+    background:#fff;border:1px solid var(--line);padding:2px 8px;border-radius:6px;
+  }
+
+  .check-group{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-bottom:11px}
+  .check-group .cg-head{
+    padding:10px 14px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:7px;
+    border-bottom:1px solid var(--line);
+  }
+  .check-group.m .cg-head{background:var(--indigo-soft);color:var(--indigo)}
+  .check-group.v .cg-head{background:var(--brand-soft);color:var(--brand-d)}
+  .check-group ul{list-style:none;padding:6px 0}
+  .check-group li{display:flex;gap:10px;align-items:flex-start;padding:7px 14px;font-size:12.5px}
+  .check-group li .st{
+    flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:10px;font-weight:900;color:#fff;margin-top:1px;
+  }
+  .check-group li.ok .st{background:var(--brand)}
+  .check-group li.no .st{background:#D5DFEA}
+  .check-group li .tx b{display:block;color:var(--ink);font-size:12.5px;line-height:1.35}
+  .check-group li .tx span{display:block;color:var(--muted);font-size:11.5px;line-height:1.4}
+  .check-group li.no .tx b{color:#8A9AAB}
+
+  .why-box{
+    background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:14px 16px;
+    font-size:12.5px;color:#33475B;line-height:1.6;
+  }
+  .why-box b{color:var(--ink)}
+  .why-box p + p{margin-top:8px}
+
+  .drawer-foot{
+    padding:14px 22px;border-top:1px solid var(--line);flex:0 0 auto;background:#FBFDFF;
+  }
+  .drawer-foot p{font-size:11px;color:#93A3B4;line-height:1.5}
+  .drawer-cta{display:flex;gap:9px;margin-top:10px}
+  .drawer-cta .btn{flex:1;padding:10px 12px;font-size:13px}
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease, transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:1024px){
+    .explain-grid{grid-template-columns:1fr}
+    .nav-links{display:none}
+  }
+  @media (max-width:720px){
+    section{padding:52px 0}
+    .app-bar{padding:14px 16px}
+    .filters{padding:16px}
+    .filter-groups{gap:18px}
+    .filters-bottom{gap:16px}
+    thead th,tbody td{padding-left:14px;padding-right:14px}
+    .preset-row{gap:8px}
+    .preset{padding:8px 12px;font-size:12.5px}
+    .cta-band{padding:42px 22px;border-radius:20px}
+    .drawer{width:100%}
+    .foot-cols{gap:34px}
+    .app-bar .right{width:100%}
+    .sort-wrap{width:100%;justify-content:space-between}
+  }
+  @media (max-width:480px){
+    .score-cards{grid-template-columns:1fr}
+    .hero-mini{gap:16px}
+    .range-wrap input[type=range]{width:110px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a href="#" class="logo">
+      <span class="logo-mark">e</span>
+      <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#">Strategi</a>
+      <a href="#" class="active">Screener</a>
+      <a href="#penjelasan">Cara Kerja</a>
+      <a href="#harga">Harga</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#" class="btn btn-ghost">Masuk</a>
+      <a href="#harga" class="btn btn-primary">Coba Gratis</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<div class="hero-scr">
+  <div class="wrap">
+    <div class="crumb">
+      <a href="#">Beranda</a>
+      <span class="sep">/</span>
+      <span class="now">Screener</span>
+    </div>
+    <div class="pill">
+      <span class="tag">PROTOTIPE</span>
+      Coba langsung tanpa daftar
+    </div>
+    <h1>Satu layar, <span class="hl">dua mesin</span> screening.</h1>
+    <p class="lead">
+      Pilih gaya kamu — momentum, value growth, atau gabungan keduanya. Atur filter,
+      lihat skor tiap saham, lalu klik barisnya untuk memahami <b>kenapa</b> saham itu muncul.
+    </p>
+    <div class="hero-mini">
+      <div><span class="d m"></span> Momentum Trade Engine</div>
+      <div><span class="d v"></span> Value Growth Hunter</div>
+      <div><span class="d g"></span> Data ilustrasi · bukan rekomendasi</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SCREENER ================= -->
+<main>
+  <section style="padding-top:44px">
+    <div class="wrap">
+
+      <!-- PRESETS -->
+      <div class="preset-row reveal">
+        <span class="preset-label">Mulai cepat</span>
+        <button class="preset" data-preset="pemula"><span class="pi">🌱</span> Pemula</button>
+        <button class="preset" data-preset="trader"><span class="pi">⚡</span> Trader Momentum</button>
+        <button class="preset" data-preset="dividen"><span class="pi">💰</span> Investor Dividen</button>
+        <button class="preset" data-preset="keduanya"><span class="pi">🔀</span> Gabungan Keduanya</button>
+      </div>
+
+      <!-- APP -->
+      <div class="app reveal">
+        <div class="app-bar">
+          <div class="left">
+            <b>Screener Saham</b>
+            <span class="live"><i></i> Data contoh</span>
+          </div>
+          <div class="right">
+            <div class="tabs" role="tablist">
+              <button class="tab m" data-mode="momentum" role="tab">⚡ Momentum</button>
+              <button class="tab v" data-mode="value" role="tab">🌱 Value Growth</button>
+              <button class="tab b" data-mode="both" role="tab">🔀 Keduanya</button>
+            </div>
+            <label class="sort-wrap">
+              Urutkan
+              <select id="sortSel">
+                <option value="score-desc">Skor tertinggi</option>
+                <option value="score-asc">Skor terendah</option>
+                <option value="chg-desc">Perubahan terbesar</option>
+                <option value="price-asc">Harga termurah</option>
+                <option value="kode-asc">Kode A–Z</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="filters">
+          <div class="filters-top">
+            <div class="filter-groups" id="filterGroups"></div>
+            <button class="reset" id="reset">Reset filter</button>
+          </div>
+          <div class="filters-bottom">
+            <label class="fe-field">
+              <span>Sektor</span>
+              <select id="sectorSel">
+                <option value="all">Semua sektor</option>
+                <option value="Perbankan">Perbankan</option>
+                <option value="Energi">Energi</option>
+                <option value="Telekomunikasi">Telekomunikasi</option>
+                <option value="Konsumen">Konsumen</option>
+                <option value="Mineral">Mineral</option>
+                <option value="Otomotif">Otomotif</option>
+                <option value="Teknologi">Teknologi</option>
+              </select>
+            </label>
+            <div class="fe-field">
+              <span>Skor minimal</span>
+              <div class="range-wrap">
+                <input type="range" id="scoreRange" min="0" max="95" step="5" value="0">
+                <span class="range-val" id="scoreVal">0</span>
+              </div>
+            </div>
+            <button class="chip star-chip" id="watchOnly">Hanya watchlist</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table>
+            <thead id="thead"></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="app-foot">
+          <span><b id="count">0</b> dari <span id="total">0</span> saham ditampilkan</span>
+          <span>Diperbarui: hari ini, 09:15 WIB</span>
+        </div>
+      </div>
+
+      <p class="disclaimer">
+        ⚠️ Halaman ini adalah prototipe untuk demonstrasi. Seluruh harga, rasio, dan skor bersifat ilustrasi
+        dan <b>bukan rekomendasi jual/beli</b>. Klik baris saham untuk melihat rincian skornya.
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= PENJELASAN FILTER ================= -->
+  <section class="explain-sec" id="penjelasan">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Kamus Filter</div>
+        <h2>Apa arti setiap filter?</h2>
+        <p>Tidak ada istilah yang dibiarkan menggantung. Berikut penjelasan singkatnya.</p>
+      </div>
+
+      <div class="explain-grid">
+        <div class="explain-col m reveal">
+          <h3>⚡ Filter Momentum</h3>
+          <div class="sub">Dipakai oleh Momentum Trade Engine</div>
+
+          <div class="def">
+            <div class="dn">01</div>
+            <div>
+              <b>Tren naik</b>
+              <span>Saham sedang ditutup lebih tinggi dari hari sebelumnya (kenaikan di atas 0,5%). Menandakan minat beli sedang aktif.</span>
+            </div>
+          </div>
+          <div class="def">
+            <div class="dn">02</div>
+            <div>
+              <b>Volume di atas rata-rata</b>
+              <span>Volume transaksi hari ini lebih dari 1,1× rata-rata 20 hari. Artinya kenaikan harga didukung uang sungguhan, bukan sekadar sentimen.</span>
+            </div>
+          </div>
+          <div class="def">
+            <div class="dn">03</div>
+            <div>
+              <b>RSI sehat (50–75)</b>
+              <span>RSI mengukur seberapa "panas" pergerakan harga. Di bawah 50 momentum lemah; di atas 75 rawan koreksi. Zona 50–75 dianggap paling seimbang.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="explain-col v reveal">
+          <h3>🌱 Filter Value Growth</h3>
+          <div class="sub">Dipakai oleh Value Growth Hunter</div>
+
+          <div class="def">
+            <div class="dn">01</div>
+            <div>
+              <b>PER di bawah 15×</b>
+              <span>Perbandingan harga saham dengan laba per saham. Semakin rendah, semakin murah harga dibanding keuntungan yang dihasilkan.</span>
+            </div>
+          </div>
+          <div class="def">
+            <div class="dn">02</div>
+            <div>
+              <b>PBV di bawah 2× (opsional)</b>
+              <span>Perbandingan harga dengan nilai buku perusahaan. Mendekati 1× berarti harga relatif dekat dengan nilai aset bersihnya.</span>
+            </div>
+          </div>
+          <div class="def">
+            <div class="dn">03</div>
+            <div>
+              <b>ROE di atas 12%</b>
+              <span>Seberapa efisien perusahaan menghasilkan laba dari modal pemegang saham. Di atas 12% tergolong sehat.</span>
+            </div>
+          </div>
+          <div class="def">
+            <div class="dn">04</div>
+            <div>
+              <b>Utang rendah (DER &lt; 1)</b>
+              <span>Perbandingan utang dengan modal sendiri. Di bawah 1× berarti perusahaan tidak terlalu bergantung pada pinjaman.</span>
+            </div>
+          </div>
+          <div class="def">
+            <div class="dn">05</div>
+            <div>
+              <b>Dividen ≥ 2%</b>
+              <span>Bagian laba yang dibagikan ke pemegang saham. Cocok untuk yang mengincar penghasilan pasif jangka panjang.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CTA ================= -->
+  <section id="harga" style="padding-top:64px">
+    <div class="wrap">
+      <div class="cta-band reveal">
+        <h2>Simpan watchlist, pantau tiap hari</h2>
+        <p>Daftar gratis untuk menyimpan saham favoritmu dan mendapat pengingat saat skornya berubah.</p>
+        <div class="cta-actions">
+          <a href="#" class="btn btn-white btn-lg">Daftar Gratis →</a>
+          <a href="#penjelasan" class="btn btn-outline btn-lg">Pelajari filternya</a>
+        </div>
+        <div class="cta-small">Gratis 20 saham/hari · Tanpa kartu kredit</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#" class="logo">
+          <span class="logo-mark">e</span>
+          <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+        </a>
+        <p>Screener saham untuk pemula Indonesia. Menggabungkan Momentum Trade Engine dan Value Growth Hunter dalam satu tampilan yang mudah dipahami.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h5>Produk</h5>
+          <a href="#">Momentum Trade Engine</a>
+          <a href="#">Value Growth Hunter</a>
+          <a href="#">Screener</a>
+          <a href="#harga">Harga</a>
+        </div>
+        <div class="foot-col">
+          <h5>Belajar</h5>
+          <a href="#">Kamus Saham</a>
+          <a href="#">Artikel Pemula</a>
+          <a href="#penjelasan">Arti Filter</a>
+        </div>
+        <div class="foot-col">
+          <h5>Perusahaan</h5>
+          <a href="#">Tentang Kami</a>
+          <a href="#">Kontak</a>
+          <a href="#">Kebijakan Privasi</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2025 ezysaham. Prototipe — bukan produk investasi berizin.</span>
+      <span>Dibuat di Indonesia 🇮🇩</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= DRAWER ================= -->
+<div class="drawer-backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="Detail saham">
+  <div class="drawer-head">
+    <div class="dh-co" id="dhCo"></div>
+    <div class="dh-actions">
+      <button class="icon-btn" id="drawerStar" title="Simpan ke watchlist">☆</button>
+      <button class="icon-btn" id="drawerClose" title="Tutup">✕</button>
+    </div>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <p>Skor dan indikator ini bersifat ilustrasi. Bukan rekomendasi jual/beli. Selalu lakukan riset mandiri sebelum berinvestasi.</p>
+    <div class="drawer-cta">
+      <button class="btn btn-ghost" id="drawerCloseBtn">Tutup</button>
+      <a href="#harga" class="btn btn-primary">Daftar untuk watchlist</a>
+    </div>
+  </div>
+</aside>
+
+<script>
+/* =========================================================
+   DATA CONTOH
+   ========================================================= */
+const SAHAM = [
+  { kode:'BBCA', nama:'Bank Central Asia',     sektor:'Perbankan',      harga:9875,  chg: 1.2, vol:1.4, rsi:62, per:21.5, pbv:4.2, roe:21.8, der:0.1, div:1.9 },
+  { kode:'BBRI', nama:'Bank Rakyat Indonesia', sektor:'Perbankan',      harga:4650,  chg: 2.1, vol:1.8, rsi:66, per:11.2, pbv:2.3, roe:20.5, der:0.7, div:5.2 },
+  { kode:'TLKM', nama:'Telkom Indonesia',      sektor:'Telekomunikasi', harga:3120,  chg: 0.8, vol:0.9, rsi:54, per:12.8, pbv:2.4, roe:18.6, der:0.5, div:6.1 },
+  { kode:'ASII', nama:'Astra International',    sektor:'Otomotif',       harga:4980,  chg:-0.6, vol:1.1, rsi:45, per: 6.4, pbv:1.0, roe:16.2, der:0.4, div:7.8 },
+  { kode:'ANTM', nama:'Aneka Tambang',         sektor:'Mineral',        harga:1585,  chg: 3.4, vol:2.6, rsi:71, per:18.9, pbv:1.6, roe: 9.4, der:0.2, div:1.2 },
+  { kode:'ADRO', nama:'Alamtri Resources',     sektor:'Energi',         harga:2410,  chg: 1.9, vol:1.6, rsi:63, per: 4.1, pbv:0.9, roe:22.4, der:0.3, div:12.5 },
+  { kode:'MDKA', nama:'Merdeka Copper Gold',   sektor:'Mineral',        harga:2270,  chg: 4.2, vol:3.1, rsi:74, per:null, pbv:3.8, roe:-2.1, der:1.3, div:0 },
+  { kode:'ICBP', nama:'Indofood CBP',          sektor:'Konsumen',       harga:10850, chg: 0.3, vol:0.8, rsi:51, per:14.2, pbv:2.9, roe:20.1, der:0.6, div:2.4 },
+  { kode:'INDF', nama:'Indofood Sukses',       sektor:'Konsumen',       harga:6350,  chg:-0.4, vol:0.9, rsi:47, per: 5.8, pbv:0.8, roe:14.7, der:0.7, div:4.1 },
+  { kode:'PGAS', nama:'Perusahaan Gas Negara', sektor:'Energi',         harga:1620,  chg: 1.5, vol:1.3, rsi:58, per: 7.2, pbv:0.9, roe:12.8, der:0.5, div:8.3 },
+  { kode:'ARTO', nama:'Bank Jago',             sektor:'Perbankan',      harga:2540,  chg: 2.8, vol:1.9, rsi:68, per:42.0, pbv:3.1, roe: 6.2, der:0.2, div:0 },
+  { kode:'UNVR', nama:'Unilever Indonesia',    sektor:'Konsumen',       harga:2210,  chg:-1.2, vol:0.7, rsi:38, per:18.4, pbv:24.6,roe:88.0, der:1.9, div:5.6 },
+  { kode:'GOTO', nama:'GoTo Gojek Tokopedia',  sektor:'Teknologi',      harga:62,    chg: 5.1, vol:4.2, rsi:76, per:null, pbv:1.2, roe:-18.5,der:0.4, div:0 },
+  { kode:'BUKA', nama:'Bukalapak',             sektor:'Teknologi',      harga:148,   chg: 1.1, vol:1.5, rsi:57, per:null, pbv:0.7, roe:-4.2, der:0.1, div:0 },
+  { kode:'ITMG', nama:'Indo Tambangraya',      sektor:'Energi',         harga:26400, chg: 2.5, vol:1.7, rsi:65, per: 3.8, pbv:1.4, roe:28.5, der:0.1, div:14.2 },
+  { kode:'SMGR', nama:'Semen Indonesia',       sektor:'Mineral',        harga:3560,  chg: 0.6, vol:1.2, rsi:55, per: 9.8, pbv:0.6, roe: 8.5, der:0.6, div:3.1 },
+  { kode:'BMRI', nama:'Bank Mandiri',          sektor:'Perbankan',      harga:5425,  chg: 1.6, vol:1.5, rsi:60, per: 9.5, pbv:2.4, roe:23.1, der:0.8, div:4.5 },
+  { kode:'EXCL', nama:'XL Axiata',             sektor:'Telekomunikasi', harga:2210,  chg: 0.4, vol:1.0, rsi:52, per:13.5, pbv:1.3, roe:10.2, der:1.7, div:2.1 },
+  { kode:'CPIN', nama:'Charoen Pokphand',      sektor:'Konsumen',       harga:4780,  chg: 1.0, vol:1.3, rsi:59, per:16.2, pbv:2.7, roe:17.4, der:0.6, div:1.8 },
+  { kode:'AKRA', nama:'AKR Corporindo',        sektor:'Energi',         harga:1365,  chg: 1.8, vol:1.4, rsi:61, per: 8.9, pbv:2.1, roe:18.9, der:0.6, div:3.2 }
+];
+
+/* =========================================================
+   KONFIGURASI
+   ========================================================= */
+const CHIPS = {
+  momentum: [
+    { key:'trend',  label:'Tren naik' },
+    { key:'volume', label:'Volume di atas rata-rata' },
+    { key:'rsi',    label:'RSI sehat (50–75)' }
+  ],
+  value: [
+    { key:'per', label:'PER di bawah 15×' },
+    { key:'roe', label:'ROE di atas 12%' },
+    { key:'der', label:'Utang rendah (DER < 1)' },
+    { key:'div', label:'Dividen ≥ 2%' },
+    { key:'pbv', label:'PBV di bawah 2× (opsional)' }
+  ]
+};
+
+const PRESETS = {
+  pemula: {
+    mode:'value',
+    filters:{ momentum:{trend:true,volume:true,rsi:true}, value:{per:true,roe:true,der:true,div:true,pbv:false} },
+    minScore:60
+  },
+  trader: {
+    mode:'momentum',
+    filters:{ momentum:{trend:true,volume:true,rsi:true}, value:{per:true,roe:true,der:true,div:true,pbv:false} },
+    minScore:55
+  },
+  dividen: {
+    mode:'value',
+    filters:{ momentum:{trend:true,volume:true,rsi:true}, value:{per:false,roe:true,der:true,div:true,pbv:false} },
+    minScore:50
+  },
+  keduanya: {
+    mode:'both',
+    filters:{ momentum:{trend:true,volume:true,rsi:true}, value:{per:true,roe:true,der:true,div:true,pbv:false} },
+    minScore:0
+  }
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+function loadWatchlist(){
+  try { return JSON.parse(localStorage.getItem('ezy_watchlist') || '[]'); }
+  catch(e){ return []; }
+}
+function saveWatchlist(){
+  try { localStorage.setItem('ezy_watchlist', JSON.stringify(state.watchlist)); } catch(e){}
+}
+
+const state = {
+  mode: 'both',
+  filters: { momentum:{trend:true,volume:true,rsi:true}, value:{per:true,roe:true,der:true,div:true,pbv:false} },
+  sector: 'all',
+  minScore: 0,
+  sort: 'score-desc',
+  watchOnly: false,
+  watchlist: loadWatchlist(),
+  activePreset: 'keduanya'
+};
+
+/* =========================================================
+   SKOR
+   ========================================================= */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function skorMomentum(s){
+  let v = 45 + s.chg * 5 + (s.vol - 1) * 15 + (s.rsi - 55) * 0.5;
+  return clamp(Math.round(v), 20, 99);
+}
+function skorValue(s){
+  let v = 50;
+  if (s.per !== null && s.per > 0) v += (15 - Math.min(s.per, 15)) * 1.2;
+  v += (2 - Math.min(s.pbv, 2)) * 4;
+  v += (s.roe - 12) * 1.0;
+  v += (1 - Math.min(s.der, 1)) * 5;
+  v += s.div * 1.5;
+  return clamp(Math.round(v), 20, 99);
+}
+function skorGabungan(s){
+  return Math.round((skorMomentum(s) + skorValue(s)) / 2);
+}
+function skorMode(s, mode){
+  if (mode === 'momentum') return skorMomentum(s);
+  if (mode === 'value')    return skorValue(s);
+  return skorGabungan(s);
+}
+
+/* =========================================================
+   FILTER
+   ========================================================= */
+function lolosFilter(s, mode){
+  if (mode === 'momentum' || mode === 'both'){
+    const f = state.filters.momentum;
+    if (f.trend  && !(s.chg > 0.5)) return false;
+    if (f.volume && !(s.vol > 1.1)) return false;
+    if (f.rsi    && !(s.rsi >= 50 && s.rsi <= 75)) return false;
+  }
+  if (mode === 'value' || mode === 'both'){
+    const f = state.filters.value;
+    if (f.per && !(s.per !== null && s.per > 0 && s.per < 15)) return false;
+    if (f.pbv && !(s.pbv < 2)) return false;
+    if (f.roe && !(s.roe >= 12)) return false;
+    if (f.der && !(s.der < 1)) return false;
+    if (f.div && !(s.div >= 2)) return false;
+  }
+  return true;
+}
+
+function daftarHasil(){
+  const mode = state.mode;
+  let list = SAHAM.filter(s => lolosFilter(s, mode));
+
+  if (state.sector !== 'all') list = list.filter(s => s.sektor === state.sector);
+  if (state.watchOnly) list = list.filter(s => state.watchlist.includes(s.kode));
+  if (state.minScore > 0) list = list.filter(s => skorMode(s, mode) >= state.minScore);
+
+  const sort = state.sort;
+  list.sort((a, b) => {
+    if (sort === 'score-desc') return skorMode(b, mode) - skorMode(a, mode);
+    if (sort === 'score-asc')  return skorMode(a, mode) - skorMode(b, mode);
+    if (sort === 'chg-desc')   return b.chg - a.chg;
+    if (sort === 'price-asc')  return a.harga - b.harga;
+    if (sort === 'kode-asc')   return a.kode.localeCompare(b.kode);
+    return 0;
+  });
+  return list;
+}
+
+/* =========================================================
+   FORMAT
+   ========================================================= */
+const rp   = n => n.toLocaleString('id-ID');
+const pct  = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1).replace('.', ',') + '%';
+const num  = (n, d = 1) => n === null ? '–' : n.toFixed(d).replace('.', ',');
+
+/* =========================================================
+   RENDER: PRESET AKTIF
+   ========================================================= */
+function setPresetActive(key){
+  state.activePreset = key;
+  document.querySelectorAll('.preset').forEach(b =>
+    b.classList.toggle('active', b.dataset.preset === key)
+  );
+}
+function clearPresetActive(){
+  state.activePreset = null;
+  document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+}
+
+/* =========================================================
+   RENDER: CHIPS FILTER
+   ========================================================= */
+function renderChips(){
+  const box = document.getElementById('filterGroups');
+  const groups = [];
+
+  if (state.mode === 'momentum' || state.mode === 'both'){
+    groups.push({ key:'momentum', title:'⚡ Momentum', cls:'m', chips:CHIPS.momentum });
+  }
+  if (state.mode === 'value' || state.mode === 'both'){
+    groups.push({ key:'value', title:'🌱 Value Growth', cls:'v', chips:CHIPS.value });
+  }
+
+  box.innerHTML = groups.map(g => `
+    <div class="filter-group">
+      ${state.mode === 'both' ? `<div class="fg-label ${g.cls}">${g.title}</div>` : ''}
+      <div class="chips">
+        ${g.chips.map(c => `
+          <button class="chip ${g.cls} ${state.filters[g.key][c.key] ? 'on' : ''}"
+                  data-group="${g.key}" data-key="${c.key}">${c.label}</button>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  box.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const g = btn.dataset.group;
+      const k = btn.dataset.key;
+      state.filters[g][k] = !state.filters[g][k];
+      clearPresetActive();
+      renderAll();
+    });
+  });
+}
+
+/* =========================================================
+   RENDER: TABEL
+   ========================================================= */
+function renderTable(){
+  const thead = document.getElementById('thead');
+  const tbody = document.getElementById('tbody');
+  const mode  = state.mode;
+  const isM   = mode === 'momentum';
+  const isV   = mode === 'value';
+  const isB   = mode === 'both';
+
+  if (isM){
+    thead.innerHTML = `<tr>
+      <th>Saham</th>
+      <th class="num">Harga</th>
+      <th class="num">Δ Hari</th>
+      <th class="num">Vol Ratio</th>
+      <th class="num">RSI</th>
+      <th class="num mh">Skor Momentum</th>
+    </tr>`;
+  } else if (isV){
+    thead.innerHTML = `<tr>
+      <th>Saham</th>
+      <th class="num">Harga</th>
+      <th class="num">PER</th>
+      <th class="num">ROE</th>
+      <th class="num">DER</th>
+      <th class="num">Dividen</th>
+      <th class="num vh">Skor Value</th>
+    </tr>`;
+  } else {
+    thead.innerHTML = `<tr>
+      <th>Saham</th>
+      <th class="num">Harga</th>
+      <th class="num">Δ Hari</th>
+      <th class="num mh">Skor Momentum</th>
+      <th class="num vh">Skor Value</th>
+      <th class="num">Gabungan</th>
+    </tr>`;
+  }
+
+  const list = daftarHasil();
+  document.getElementById('count').textContent = list.length;
+  document.getElementById('total').textContent = SAHAM.length;
+
+  if (!list.length){
+    const cols = isM ? 6 : isV ? 7 : 6;
+    tbody.innerHTML = `<tr><td colspan="${cols}">
+      <div class="empty">
+        <div class="ei">🔍</div>
+        <b>Tidak ada saham yang cocok</b>
+        <p>Kombinasi filter kamu terlalu ketat. Coba matikan salah satu filter, turunkan skor minimal, atau pilih sektor "Semua".</p>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(s => {
+    const chgCls = s.chg > 0 ? 'up' : s.chg < 0 ? 'down' : 'flat';
+    const sahamCell = `<td>
+        <div class="co">
+          <div class="k">${s.kode}</div>
+          <div><b>${s.nama}</b><small>${s.sektor}</small></div>
+        </div>
+      </td>`;
+
+    const barM = (val) => `<div class="score-cell">
+        <div class="bar m"><i style="width:${val}%"></i></div>
+        <span class="score-n m">${val}</span>
+      </div>`;
+    const barV = (val) => `<div class="score-cell">
+        <div class="bar v"><i style="width:${val}%"></i></div>
+        <span class="score-n v">${val}</span>
+      </div>`;
+
+    if (isM){
+      const sm = skorMomentum(s);
+      return `<tr data-kode="${s.kode}">
+        ${sahamCell}
+        <td class="num"><b>${rp(s.harga)}</b></td>
+        <td class="num ${chgCls}">${pct(s.chg)}</td>
+        <td class="num">${num(s.vol, 1)}×</td>
+        <td class="num">${s.rsi}</td>
+        <td class="num">${barM(sm)}</td>
+      </tr>`;
+    }
+
+    if (isV){
+      const sv = skorValue(s);
+      return `<tr data-kode="${s.kode}">
+        ${sahamCell}
+        <td class="num"><b>${rp(s.harga)}</b></td>
+        <td class="num">${s.per === null ? '–' : num(s.per, 1) + '×'}</td>
+        <td class="num">${num(s.roe, 1)}%</td>
+        <td class="num">${num(s.der, 1)}</td>
+        <td class="num">${s.div > 0 ? num(s.div, 1) + '%' : '–'}</td>
+        <td class="num">${barV(sv)}</td>
+      </tr>`;
+    }
+
+    // both
+    const sm = skorMomentum(s);
+    const sv = skorValue(s);
+    const sg = skorGabungan(s);
+    return `<tr data-kode="${s.kode}">
+      ${sahamCell}
+      <td class="num"><b>${rp(s.harga)}</b></td>
+      <td class="num ${chgCls}">${pct(s.chg)}</td>
+      <td class="num">${barM(sm)}</td>
+      <td class="num">${barV(sv)}</td>
+      <td class="num"><span class="tag-mini both">${sg}</span></td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('tr[data-kode]').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const s = SAHAM.find(x => x.kode === tr.dataset.kode);
+      if (s) openDrawer(s);
+    });
+  });
+}
+
+/* =========================================================
+   RENDER: TABS & KONTROL
+   ========================================================= */
+function renderTabs(){
+  document.querySelectorAll('.tab').forEach(t => {
+    const active = t.dataset.mode === state.mode;
+    t.classList.toggle('active', active);
+    t.classList.toggle('m', active && state.mode === 'momentum');
+    t.classList.toggle('v', active && state.mode === 'value');
+    t.classList.toggle('b', active && state.mode === 'both');
+  });
+}
+
+function renderControls(){
+  const range = document.getElementById('scoreRange');
+  range.value = state.minScore;
+  range.style.setProperty('--fill', (state.minScore / 95 * 100) + '%');
+  document.getElementById('scoreVal').textContent = state.minScore;
+
+  document.getElementById('sectorSel').value = state.sector;
+
+  const watchBtn = document.getElementById('watchOnly');
+  watchBtn.classList.toggle('on', state.watchOnly);
+
+  document.getElementById('sortSel').value = state.sort;
+}
+
+function renderAll(){
+  renderTabs();
+  renderChips();
+  renderTable();
+  renderControls();
+}
+
+/* =========================================================
+   PRESET
+   ========================================================= */
+function applyPreset(key){
+  const p = PRESETS[key];
+  if (!p) return;
+
+  state.mode     = p.mode;
+  state.filters  = JSON.parse(JSON.stringify(p.filters));
+  state.minScore = p.minScore;
+  state.sector   = 'all';
+  state.watchOnly = false;
+  state.sort     = 'score-desc';
+
+  setPresetActive(key);
+  renderAll();
+}
+
+/* =========================================================
+   DRAWER
+   ========================================================= */
+const backdrop = document.getElementById('backdrop');
+const drawer   = document.getElementById('drawer');
+let currentStock = null;
+
+function sparklineSVG(vals, color){
+  const w = 320, h = 100, pad = 8;
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const range = (max - min) || 1;
+
+  const pts = vals.map((v, i) => {
+    const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+    const y = pad + (1 - (v - min) / range) * (h - pad * 2);
+    return [x, y];
+  });
+
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = line + ` L${(w - pad).toFixed(1)},${h - pad} L${pad},${h - pad} Z`;
+  const id = 'sg' + Math.random().toString(36).slice(2, 8);
+  const last = pts[pts.length - 1];
+
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="${area}" fill="url(#${id})"/>
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4" fill="${color}"/>
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="8" fill="${color}" opacity=".18"/>
+  </svg>`;
+}
+
+function seriesFor(kode, n = 30){
+  let seed = 0;
+  for (let i = 0; i < kode.length; i++) seed = (seed * 31 + kode.charCodeAt(i)) % 100000;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const vals = [];
+  let v = 50;
+  for (let i = 0; i < n; i++){
+    v += (rnd() - 0.48) * 6;
+    v = Math.max(15, Math.min(92, v));
+    vals.push(v);
+  }
+  return vals;
+}
+
+function checklistMomentum(s){
+  return [
+    { ok: s.chg > 0.5, label:'Tren naik', detail:`Perubahan hari ini ${pct(s.chg)}` },
+    { ok: s.vol > 1.1, label:'Volume di atas rata-rata', detail:`Volume ${num(s.vol,1)}× rata-rata 20 hari` },
+    { ok: s.rsi >= 50 && s.rsi <= 75, label:'RSI sehat (50–75)', detail:`RSI saat ini ${s.rsi}` }
+  ];
+}
+function checklistValue(s){
+  return [
+    { ok: s.per !== null && s.per > 0 && s.per < 15, label:'PER di bawah 15×', detail: s.per === null ? 'Laba belum tersedia' : `PER ${num(s.per,1)}×` },
+    { ok: s.pbv < 2, label:'PBV di bawah 2×', detail:`PBV ${num(s.pbv,1)}×` },
+    { ok: s.roe >= 12, label:'ROE di atas 12%', detail:`ROE ${num(s.roe,1)}%` },
+    { ok: s.der < 1, label:'DER di bawah 1', detail:`DER ${num(s.der,1)}` },
+    { ok: s.div >= 2, label:'Dividen ≥ 2%', detail: s.div > 0 ? `Dividen ${num(s.div,1)}%` : 'Tidak membagi dividen' }
+  ];
+}
+
+function renderChecks(items, cls, title){
+  return `<div class="check-group ${cls}">
+    <div class="cg-head">${title}</div>
+    <ul>
+      ${items.map(it => `
+        <li class="${it.ok ? 'ok' : 'no'}">
+          <span class="st">${it.ok ? '✓' : '–'}</span>
+          <span class="tx"><b>${it.label}</b><span>${it.detail}</span></span>
+        </li>
+      `).join('')}
+    </ul>
+  </div>`;
+}
+
+function openDrawer(s){
+  currentStock = s;
+  const sm = skorMomentum(s);
+  const sv = skorValue(s);
+
+  /* header */
+  document.getElementById('dhCo').innerHTML = `
+    <div class="k">${s.kode}</div>
+    <div><b>${s.nama}</b><small>${s.sektor}</small></div>
+  `;
+
+  /* star */
+  const starBtn = document.getElementById('drawerStar');
+  const starred = state.watchlist.includes(s.kode);
+  starBtn.textContent = starred ? '★' : '☆';
+  starBtn.classList.toggle('starred', starred);
+
+  /* body */
+  const vals = seriesFor(s.kode);
+  const trendUp = vals[vals.length - 1] >= vals[0];
+  const lineColor = trendUp ? '#0BA574' : '#E5484D';
+  const chgCls = s.chg > 0 ? 'up' : s.chg < 0 ? 'down' : 'flat';
+
+  const checksM = checklistMomentum(s);
+  const checksV = checklistValue(s);
+
+  const whyM = [];
+  if (s.chg > 0.5) whyM.push(`harga naik ${pct(s.chg)}`);
+  if (s.vol > 1.1) whyM.push(`volume ${num(s.vol,1)}× rata-rata`);
+  if (s.rsi >= 50 && s.rsi <= 75) whyM.push(`RSI ${s.rsi} masih sehat`);
+  const whyMText = whyM.length
+    ? `Mesin momentum memberi skor ${sm} karena ${whyM.join(', ')}.`
+    : `Mesin momentum memberi skor ${sm} — belum banyak sinyal positif hari ini.`;
+
+  const whyV = [];
+  if (s.per !== null && s.per > 0 && s.per < 15) whyV.push(`PER ${num(s.per,1)}×`);
+  if (s.roe >= 12) whyV.push(`ROE ${num(s.roe,1)}%`);
+  if (s.der < 1) whyV.push(`DER ${num(s.der,1)}`);
+  if (s.div >= 2) whyV.push(`dividen ${num(s.div,1)}%`);
+  const whyVText = whyV.length
+    ? `Mesin value memberi skor ${sv} karena ${whyV.join(', ')}.`
+    : `Mesin value memberi skor ${sv} — fundamentalnya belum memenuhi kriteria utama.`;
+
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="price-row">
+      <div>
+        <div class="lbl">Harga terakhir</div>
+        <div class="p">${rp(s.harga)}</div>
+      </div>
+      <div class="c ${chgCls}">${pct(s.chg)}</div>
+    </div>
+
+    <div class="score-cards">
+      <div class="sc m">
+        <small>⚡ Skor Momentum</small>
+        <b>${sm}</b>
+        <div class="bar m"><i style="width:${sm}%"></i></div>
+      </div>
+      <div class="sc v">
+        <small>🌱 Skor Value</small>
+        <b>${sv}</b>
+        <div class="bar v"><i style="width:${sv}%"></i></div>
+      </div>
+    </div>
+
+    <div class="drawer-sec">
+      <h4>Pergerakan 30 hari (ilustrasi)</h4>
+      <div class="dr-chart">
+        <span class="cap">${s.kode} · contoh</span>
+        ${sparklineSVG(vals, lineColor)}
+      </div>
+    </div>
+
+    <div class="drawer-sec">
+      <h4>Pemeriksaan filter</h4>
+      ${renderChecks(checksM, 'm', '⚡ Momentum Trade Engine')}
+      ${renderChecks(checksV, 'v', '🌱 Value Growth Hunter')}
+    </div>
+
+    <div class="drawer-sec">
+      <h4>Kenapa skornya begini?</h4>
+      <div class="why-box">
+        <p><b>Momentum:</b> ${whyMText}</p>
+        <p><b>Value:</b> ${whyVText}</p>
+        <p>Skor tinggi berarti saham cocok dengan kriteria — <b>bukan jaminan harga naik</b>. Gunakan sebagai bahan pertimbangan, bukan sinyal pasti.</p>
+      </div>
+    </div>
+  `;
+
+  drawer.classList.add('open');
+  backdrop.classList.add('open');
+  drawer.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDrawer(){
+  drawer.classList.remove('open');
+  backdrop.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+  currentStock = null;
+}
+
+function toggleWatch(kode){
+  const i = state.watchlist.indexOf(kode);
+  if (i >= 0) state.watchlist.splice(i, 1);
+  else state.watchlist.push(kode);
+  saveWatchlist();
+
+  const starred = state.watchlist.includes(kode);
+  const starBtn = document.getElementById('drawerStar');
+  starBtn.textContent = starred ? '★' : '☆';
+  starBtn.classList.toggle('starred', starred);
+
+  renderTable();
+}
+
+/* =========================================================
+   EVENT BINDING
+   ========================================================= */
+function bindEvents(){
+  /* tabs */
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.mode = tab.dataset.mode;
+      clearPresetActive();
+      renderAll();
+    });
+  });
+
+  /* preset */
+  document.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  });
+
+  /* sort */
+  document.getElementById('sortSel').addEventListener('change', e => {
+    state.sort = e.target.value;
+    renderTable();
+  });
+
+  /* sector */
+  document.getElementById('sectorSel').addEventListener('change', e => {
+    state.sector = e.target.value;
+    clearPresetActive();
+    renderTable();
+  });
+
+  /* score range */
+  const range = document.getElementById('scoreRange');
+  range.addEventListener('input', e => {
+    state.minScore = Number(e.target.value);
+    range.style.setProperty('--fill', (state.minScore / 95 * 100) + '%');
+    document.getElementById('scoreVal').textContent = state.minScore;
+    clearPresetActive();
+    renderTable();
+  });
+
+  /* watch only */
+  document.getElementById('watchOnly').addEventListener('click', () => {
+    state.watchOnly = !state.watchOnly;
+    clearPresetActive();
+    renderAll();
+  });
+
+  /* reset */
+  document.getElementById('reset').addEventListener('click', () => {
+    state.filters = {
+      momentum: { trend:true, volume:true, rsi:true },
+      value:    { per:true, roe:true, der:true, div:true, pbv:false }
+    };
+    state.sector = 'all';
+    state.minScore = 0;
+    state.watchOnly = false;
+    state.sort = 'score-desc';
+    clearPresetActive();
+    renderAll();
+  });
+
+  /* drawer close */
+  document.getElementById('drawerClose').addEventListener('click', closeDrawer);
+  document.getElementById('drawerCloseBtn').addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+  });
+
+  /* drawer star */
+  document.getElementById('drawerStar').addEventListener('click', () => {
+    if (currentStock) toggleWatch(currentStock.kode);
+  });
+}
+
+/* =========================================================
+   REVEAL ON SCROLL
+   ========================================================= */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting){
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* =========================================================
+   INIT
+   ========================================================= */
+bindEvents();
+applyPreset('keduanya');
+</script>
+</body>
+</html>

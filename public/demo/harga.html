@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harga — ezysaham | Gratis, Pro, dan Max</title>
+<meta name="description" content="Pilih paket ezysaham yang sesuai: Gratis untuk mencoba, Pro untuk investor serius, Max untuk trader aktif. Garansi 7 hari uang kembali.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#0A1B2A;
+    --muted:#5D6E80;
+    --line:#E4EAF2;
+    --soft:#F6F9FC;
+    --brand:#0BA574;
+    --brand-d:#08825B;
+    --brand-soft:#E7F7F1;
+    --indigo:#4C63F0;
+    --indigo-soft:#EDF0FE;
+    --amber:#F59E0B;
+    --amber-soft:#FEF4E4;
+    --red:#E5484D;
+    --red-soft:#FDECEC;
+    --shadow-sm:0 1px 2px rgba(10,27,42,.05);
+    --shadow-md:0 8px 24px -8px rgba(10,27,42,.12), 0 2px 6px rgba(10,27,42,.04);
+    --shadow-lg:0 30px 60px -20px rgba(10,27,42,.18), 0 8px 20px -8px rgba(10,27,42,.08);
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+    color:var(--ink);background:#fff;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ============ NAVBAR ============ */
+  .nav{
+    position:sticky;top:0;z-index:60;
+    background:rgba(255,255,255,.82);
+    backdrop-filter:saturate(180%) blur(14px);
+    -webkit-backdrop-filter:saturate(180%) blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.4px}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(140deg,var(--brand) 0%, #12C48D 55%, #0BA574 100%);
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;
+    box-shadow:0 6px 14px -6px rgba(11,165,116,.7);
+  }
+  .logo span.ezy{color:var(--ink)}
+  .logo span.saham{color:var(--brand)}
+  .nav-links{display:flex;align-items:center;gap:30px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .nav-links a{position:relative}
+  .nav-links a:hover{color:var(--ink)}
+  .nav-links a.active{color:var(--ink)}
+  .nav-links a.active::after{
+    content:"";position:absolute;left:0;right:0;bottom:-24px;height:2px;
+    background:var(--brand);border-radius:2px;
+  }
+  .nav-cta{display:flex;align-items:center;gap:12px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    font-weight:700;font-size:14.5px;
+    border-radius:11px;padding:11px 20px;border:1px solid transparent;
+    cursor:pointer;transition:.18s ease;white-space:nowrap;
+  }
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 8px 20px -10px rgba(11,165,116,.9)}
+  .btn-primary:hover{background:var(--brand-d);transform:translateY(-1px)}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:var(--shadow-sm)}
+  .btn-ghost:hover{border-color:#C9D5E3;background:var(--soft)}
+  .btn-lg{padding:14px 26px;font-size:15.5px;border-radius:13px}
+  .btn-block{width:100%}
+
+  /* ============ HERO ============ */
+  .hero-price{
+    position:relative;overflow:hidden;padding:56px 0 48px;
+    background:
+      radial-gradient(820px 420px at 88% -10%, rgba(76,99,240,.10), transparent 62%),
+      radial-gradient(700px 380px at 4% 0%, rgba(11,165,116,.12), transparent 60%),
+      linear-gradient(180deg,#FBFDFF 0%,#fff 100%);
+    border-bottom:1px solid var(--line);
+    text-align:center;
+  }
+  .crumb{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+    color:var(--muted);margin-bottom:18px;
+  }
+  .crumb a:hover{color:var(--brand-d)}
+  .crumb .sep{color:#B9C6D4}
+  .crumb .now{color:var(--ink)}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:6px 14px 6px 8px;font-size:13px;font-weight:700;color:var(--muted);
+    box-shadow:var(--shadow-sm);margin-bottom:18px;
+  }
+  .pill .tag{background:var(--brand-soft);color:var(--brand-d);border-radius:999px;padding:2px 10px;font-size:11.5px;letter-spacing:.3px}
+  h1{font-size:clamp(32px,4.2vw,48px);line-height:1.1;letter-spacing:-1.6px;font-weight:800;max-width:760px;margin:0 auto}
+  h1 .hl{color:var(--brand)}
+  .hero-price p.lead{margin:16px auto 0;font-size:16.5px;color:var(--muted);max-width:620px}
+  .hero-mini{display:flex;gap:22px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+  .hero-mini div{font-size:13px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .hero-mini .d{width:8px;height:8px;border-radius:50%}
+  .hero-mini .d.g{background:var(--brand)}
+  .hero-mini .d.a{background:var(--amber)}
+
+  /* ============ SECTION ============ */
+  section{padding:64px 0}
+  .sec-head{max-width:680px;margin:0 auto 40px;text-align:center}
+  .kicker{font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--brand);margin-bottom:12px}
+  h2{font-size:clamp(25px,3.2vw,34px);letter-spacing:-1.1px;line-height:1.16;font-weight:800}
+  .sec-head p{margin-top:12px;color:var(--muted);font-size:15.5px}
+
+  /* ============ BILLING TOGGLE ============ */
+  .billing-toggle{
+    display:inline-flex;gap:6px;background:#EEF3F9;border:1px solid var(--line);
+    padding:5px;border-radius:14px;margin:0 auto 42px;box-shadow:var(--shadow-sm);
+  }
+  .bt{
+    font-size:13.5px;font-weight:700;color:var(--muted);
+    background:transparent;border:0;padding:9px 18px;border-radius:10px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;transition:.18s;white-space:nowrap;
+  }
+  .bt:hover{color:var(--ink)}
+  .bt.active{background:#fff;color:var(--ink);box-shadow:var(--shadow-sm)}
+  .bt .save{
+    font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;
+    background:var(--brand-soft);color:var(--brand-d);letter-spacing:.2px;
+  }
+  .bt.active .save{background:var(--brand);color:#fff}
+
+  /* ============ PRICING CARDS ============ */
+  .price-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch;
+  }
+  .pcard{
+    background:#fff;border:1px solid var(--line);border-radius:22px;padding:30px 28px;
+    display:flex;flex-direction:column;position:relative;
+    box-shadow:var(--shadow-sm);transition:.25s ease;
+  }
+  .pcard:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+  .pcard.popular{
+    border-color:#B7E7D5;
+    box-shadow:0 24px 50px -20px rgba(11,165,116,.28), 0 6px 16px -8px rgba(11,165,116,.14);
+    background:linear-gradient(180deg,#F7FDFA 0%,#fff 42%);
+  }
+  .pcard.popular::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:4px;border-radius:22px 22px 0 0;
+    background:linear-gradient(90deg,var(--brand),#3FD3A4);
+  }
+  .pop-badge{
+    position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+    background:var(--brand);color:#fff;font-size:11px;font-weight:800;
+    letter-spacing:.8px;text-transform:uppercase;padding:6px 16px;border-radius:999px;
+    box-shadow:0 8px 18px -8px rgba(11,165,116,.9);white-space:nowrap;
+  }
+  .pcard h3{font-size:20px;letter-spacing:-.5px;font-weight:800;display:flex;align-items:center;gap:9px}
+  .pcard .emo{font-size:20px}
+  .pcard .desc{font-size:13.5px;color:var(--muted);margin-top:6px;margin-bottom:22px;min-height:40px}
+  .pcard .for{font-size:12px;font-weight:700;color:#8697A8;margin-bottom:18px}
+  .pcard .for b{color:var(--ink)}
+
+  .price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .price .cur{font-size:16px;font-weight:800;color:var(--muted)}
+  .price .amt{font-size:40px;font-weight:800;letter-spacing:-2px;line-height:1}
+  .price .per{font-size:13.5px;font-weight:700;color:var(--muted)}
+  .price.free .amt{color:var(--ink)}
+  .pcard.popular .price .amt{color:var(--brand-d)}
+  .price-note{font-size:12.5px;color:var(--muted);margin-top:9px;min-height:34px}
+  .price-note .old{text-decoration:line-through;color:#B0BECA}
+
+  .pcard .btn{margin-top:22px}
+  .pcard .btn-outline{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:var(--shadow-sm)}
+  .pcard .btn-outline:hover{border-color:#C9D5E3;background:var(--soft)}
+  .pcard.popular .btn-primary{background:var(--brand)}
+  .pcard.popular .btn-primary:hover{background:var(--brand-d)}
+
+  .pdivider{height:1px;background:var(--line);margin:22px 0 18px}
+  .plabel{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#8697A8;margin-bottom:12px}
+  .flist{list-style:none;display:grid;gap:11px}
+  .flist li{display:flex;gap:10px;font-size:13.5px;color:#33475B;align-items:flex-start;line-height:1.5}
+  .flist .ck{
+    flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:9.5px;font-weight:900;color:#fff;margin-top:2px;
+  }
+  .flist .ck.y{background:var(--brand)}
+  .flist .ck.n{background:#D5DFEA}
+  .flist li.off{color:#93A3B4}
+  .flist li b{color:var(--ink)}
+  .flist li.off b{color:#93A3B4}
+  .flist .plus{background:var(--brand-soft);color:var(--brand-d);border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;margin-right:2px}
+
+  .pcard-foot{
+    margin-top:auto;padding-top:18px;border-top:1px dashed var(--line);
+    font-size:12px;color:#93A3B4;line-height:1.5;
+  }
+  .pcard-foot b{color:var(--muted)}
+
+  /* ============ TRUST STRIP ============ */
+  .trust-strip{
+    display:flex;gap:18px;justify-content:center;flex-wrap:wrap;
+    margin-top:44px;
+  }
+  .trust{
+    display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 18px;
+    box-shadow:var(--shadow-sm);
+  }
+  .trust .ti{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;
+    background:var(--brand-soft);flex:0 0 30px;
+  }
+  .trust.amber .ti{background:var(--amber-soft)}
+
+  /* ============ COMPARISON ============ */
+  .band{background:var(--soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .compare-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-md);background:#fff}
+  table.compare{width:100%;border-collapse:collapse;min-width:720px}
+  table.compare th, table.compare td{padding:15px 20px;text-align:left;font-size:13.5px;border-bottom:1px solid #F1F5FA;vertical-align:top}
+  table.compare thead th{
+    background:linear-gradient(180deg,#FCFDFF,#F8FBFF);
+    font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;color:#8697A8;font-weight:800;
+    border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  table.compare thead th.c{text-align:center}
+  table.compare thead th.pro{color:var(--brand-d)}
+  table.compare thead .th-inner{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;letter-spacing:.3px}
+  table.compare thead .th-inner .em{font-size:15px}
+  table.compare tbody td:first-child{font-weight:700;color:var(--ink)}
+  table.compare tbody td.c{text-align:center}
+  table.compare tbody tr:hover{background:#FAFCFF}
+  table.compare tbody tr:last-child td{border-bottom:0}
+  table.compare tbody tr.group-row td{
+    background:#FBFDFF;font-size:11px;font-weight:800;letter-spacing:.8px;
+    text-transform:uppercase;color:#8697A8;padding:10px 20px;
+  }
+  table.compare .pro-col{background:rgba(231,247,241,.35)}
+  .tick{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:900}
+  .tick.y{background:var(--brand-soft);color:var(--brand-d)}
+  .tick.n{background:#F1F5FA;color:#B0BECA}
+  .tick.a{background:var(--amber-soft);color:#9A6A06}
+  .cell-text{font-size:12.5px;font-weight:700;color:#33475B}
+  .cell-sub{display:block;font-size:11px;color:#93A3B4;font-weight:600;margin-top:1px}
+
+  /* ============ PAYMENT ============ */
+  .pay-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .pay{
+    font-size:12.5px;font-weight:700;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:8px 15px;box-shadow:var(--shadow-sm);
+  }
+
+  /* ============ FAQ ============ */
+  .faq{max-width:780px;margin:0 auto}
+  .faq-item{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow-sm)}
+  .faq-q{
+    width:100%;text-align:left;font-size:15px;font-weight:700;color:var(--ink);
+    padding:18px 22px;background:none;border:0;cursor:pointer;display:flex;
+    justify-content:space-between;align-items:center;gap:16px;
+  }
+  .faq-q .plus{
+    width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:var(--soft);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:14px;font-weight:800;color:var(--muted);
+    transition:transform .25s ease, background .2s;
+  }
+  .faq-item.open .faq-q .plus{transform:rotate(45deg);background:var(--brand-soft);color:var(--brand-d);border-color:#B7E7D5}
+  .faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease}
+  .faq-a p{padding:0 22px 20px;font-size:14px;color:var(--muted);line-height:1.65}
+  .faq-a p + p{padding-top:0}
+
+  /* ============ CTA ============ */
+  .cta-band{
+    background:linear-gradient(135deg,#07303F 0%, #0A4A52 45%, #0BA574 130%);
+    border-radius:26px;padding:56px 48px;color:#fff;position:relative;overflow:hidden;
+    text-align:center;
+  }
+  .cta-band::before{
+    content:"";position:absolute;width:520px;height:520px;border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,.14), transparent 68%);
+    top:-260px;right:-120px;
+  }
+  .cta-band h2{color:#fff;position:relative}
+  .cta-band p{color:rgba(255,255,255,.78);margin-top:14px;font-size:16px;position:relative;max-width:560px;margin-left:auto;margin-right:auto}
+  .cta-actions{display:flex;gap:12px;justify-content:center;margin-top:28px;position:relative;flex-wrap:wrap}
+  .btn-white{background:#fff;color:#07303F;box-shadow:none}
+  .btn-white:hover{background:#EAFBF4;transform:translateY(-1px)}
+  .btn-outline{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.3)}
+  .btn-outline:hover{background:rgba(255,255,255,.16)}
+  .cta-small{font-size:12.5px;color:rgba(255,255,255,.55);margin-top:18px;position:relative}
+
+  /* ============ FOOTER ============ */
+  footer{border-top:1px solid var(--line);padding:46px 0 34px;background:#fff}
+  .foot-grid{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
+  .foot-brand{max-width:320px}
+  .foot-brand p{font-size:13.5px;color:var(--muted);margin-top:14px}
+  .foot-cols{display:flex;gap:64px;flex-wrap:wrap}
+  .foot-col h5{font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;color:#8697A8;margin-bottom:14px}
+  .foot-col a{display:block;font-size:13.5px;color:var(--muted);margin-bottom:9px;font-weight:600}
+  .foot-col a:hover{color:var(--brand-d)}
+  .foot-bottom{
+    margin-top:38px;padding-top:20px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-size:12.5px;color:#93A3B4;
+  }
+
+  /* reveal */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease, transform .6s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:1024px){
+    .price-grid{grid-template-columns:1fr;max-width:520px;margin:0 auto;gap:26px}
+    .nav-links{display:none}
+  }
+  @media (max-width:720px){
+    section{padding:52px 0}
+    .hero-price{padding:44px 0 40px}
+    .cta-band{padding:42px 22px;border-radius:20px}
+    .foot-cols{gap:34px}
+    table.compare th, table.compare td{padding:13px 14px}
+    .price .amt{font-size:34px}
+    .btn-lg{padding:13px 20px;font-size:14.5px}
+    .trust-strip{gap:12px}
+    .trust{font-size:12.5px;padding:9px 14px}
+  }
+  @media (max-width:480px){
+    .billing-toggle{width:100%;justify-content:center}
+    .bt{padding:9px 12px;font-size:13px}
+    .pcard{padding:26px 22px}
+    .hero-mini{gap:14px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a href="#" class="logo">
+      <span class="logo-mark">e</span>
+      <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#">Strategi</a>
+      <a href="#">Screener</a>
+      <a href="#">Cara Kerja</a>
+      <a href="#" class="active">Harga</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#" class="btn btn-ghost">Masuk</a>
+      <a href="#daftar" class="btn btn-primary">Coba Gratis</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<div class="hero-price">
+  <div class="wrap">
+    <div class="crumb">
+      <a href="#">Beranda</a>
+      <span class="sep">/</span>
+      <span class="now">Harga</span>
+    </div>
+    <div class="pill">
+      <span class="tag">GARANSI</span>
+      7 hari uang kembali, tanpa pertanyaan
+    </div>
+    <h1>Harga <span class="hl">jujur</span>,<br>tanpa jebakan.</h1>
+    <p class="lead">
+      Mulai gratis untuk mengenal kedua mesin. Upgrade saat kamu butuh lebih —
+      dan berhenti kapan saja tanpa penalti.
+    </p>
+    <div class="hero-mini">
+      <div><span class="d g"></span> Tanpa kartu kredit untuk paket Gratis</div>
+      <div><span class="d g"></span> Bisa berhenti kapan saja</div>
+      <div><span class="d a"></span> Garansi 7 hari</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PRICING ================= -->
+<main>
+  <section style="padding-top:56px">
+    <div class="wrap">
+      <div class="sec-head reveal" style="margin-bottom:28px">
+        <div class="kicker">Pilih Paket</div>
+        <h2>Tiga paket, satu tujuan:<br>membuatmu lebih paham</h2>
+      </div>
+
+      <!-- TOGGLE -->
+      <div style="display:flex;justify-content:center">
+        <div class="billing-toggle" role="tablist" aria-label="Pilih siklus penagihan">
+          <button class="bt active" data-billing="monthly" role="tab">Bulanan</button>
+          <button class="bt" data-billing="yearly" role="tab">Tahunan <span class="save">Hemat 20%</span></button>
+        </div>
+      </div>
+
+      <!-- CARDS -->
+      <div class="price-grid">
+
+        <!-- GRATIS -->
+        <div class="pcard reveal">
+          <h3><span class="emo">🌱</span> Gratis</h3>
+          <div class="desc">Untuk mencoba dan mengenal kedua mesin tanpa risiko.</div>
+          <div class="for">Cocok untuk: <b>pemula yang baru mulai</b></div>
+
+          <div class="price free">
+            <span class="cur">Rp</span>
+            <span class="amt">0</span>
+            <span class="per">/selamanya</span>
+          </div>
+          <div class="price-note">Tanpa kartu kredit. Tanpa batas waktu.</div>
+
+          <a href="#daftar" class="btn btn-outline btn-block">Mulai Gratis</a>
+
+          <div class="pdivider"></div>
+          <div class="plabel">Yang kamu dapat</div>
+          <ul class="flist">
+            <li><span class="ck y">✓</span><span><b>20 saham</b> screening per hari</span></li>
+            <li><span class="ck y">✓</span><span>Akses <b>kedua mesin</b> (Momentum & Value)</span></li>
+            <li><span class="ck y">✓</span><span>Filter dasar: 3 filter per mesin</span></li>
+            <li><span class="ck y">✓</span><span><b>5 saham</b> di watchlist</span></li>
+            <li><span class="ck y">✓</span><span>Data akhir hari (EOD)</span></li>
+            <li class="off"><span class="ck n">–</span><span>Alert & export CSV</span></li>
+          </ul>
+          <div class="pcard-foot">Cukup untuk mencoba. <b>Upgrade kapan saja</b> kalau butuh lebih.</div>
+        </div>
+
+        <!-- PRO -->
+        <div class="pcard popular reveal">
+          <div class="pop-badge">Paling Populer</div>
+          <h3><span class="emo">⚡</span> Pro</h3>
+          <div class="desc">Untuk investor serius yang ingin memakai kedua mesin tanpa batas.</div>
+          <div class="for">Cocok untuk: <b>investor aktif & trader pemula</b></div>
+
+          <div class="price">
+            <span class="cur">Rp</span>
+            <span class="amt" data-m="49.000" data-y="39.000">49.000</span>
+            <span class="per">/bulan</span>
+          </div>
+          <div class="price-note" data-m="Ditagih bulanan. Berhenti kapan saja." data-y="Ditagih tahunan Rp 468.000. <span class='old'>Rp 588.000</span> — hemat 20%.">
+            Ditagih bulanan. Berhenti kapan saja.
+          </div>
+
+          <a href="#daftar" class="btn btn-primary btn-block">Coba Pro 7 Hari</a>
+
+          <div class="pdivider"></div>
+          <div class="plabel">Semua di Gratis, plus</div>
+          <ul class="flist">
+            <li><span class="ck y">✓</span><span><b>Screening tanpa batas</b> setiap hari</span></li>
+            <li><span class="ck y">✓</span><span><b>Semua filter</b> (termasuk PBV & dividen)</span></li>
+            <li><span class="ck y">✓</span><span><b>Watchlist tanpa batas</b></span></li>
+            <li><span class="ck y">✓</span><span><b>Alert email</b> saat skor saham berubah</span></li>
+            <li><span class="ck y">✓</span><span><b>Export CSV</b> hasil screening</span></li>
+            <li><span class="ck y">✓</span><span>Data delay <b>5 menit</b></span></li>
+            <li><span class="ck y">✓</span><span>Data historis <b>3 tahun</b></span></li>
+          </ul>
+          <div class="pcard-foot">Garansi <b>7 hari uang kembali</b>. Tanpa pertanyaan.</div>
+        </div>
+
+        <!-- MAX -->
+        <div class="pcard reveal">
+          <h3><span class="emo">🚀</span> Max</h3>
+          <div class="desc">Untuk trader aktif dan power user yang butuh data real-time.</div>
+          <div class="for">Cocok untuk: <b>trader aktif & power user</b></div>
+
+          <div class="price">
+            <span class="cur">Rp</span>
+            <span class="amt" data-m="99.000" data-y="79.000">99.000</span>
+            <span class="per">/bulan</span>
+          </div>
+          <div class="price-note" data-m="Ditagih bulanan. Berhenti kapan saja." data-y="Ditagih tahunan Rp 948.000. <span class='old'>Rp 1.188.000</span> — hemat 20%.">
+            Ditagih bulanan. Berhenti kapan saja.
+          </div>
+
+          <a href="#daftar" class="btn btn-outline btn-block">Coba Max 7 Hari</a>
+
+          <div class="pdivider"></div>
+          <div class="plabel">Semua di Pro, plus</div>
+          <ul class="flist">
+            <li><span class="ck y">✓</span><span><b>Data real-time</b> saat jam bursa</span></li>
+            <li><span class="ck y">✓</span><span><b>Backtesting</b> strategi momentum & value</span></li>
+            <li><span class="ck y">✓</span><span><b>API akses</b> untuk integrasi sendiri</span></li>
+            <li><span class="ck y">✓</span><span>Data historis <b>5 tahun</b></span></li>
+            <li><span class="ck y">✓</span><span>Prioritas support via chat</span></li>
+            <li><span class="ck y">✓</span><span>Sesi konsultasi <b>1-on-1</b> per bulan</span></li>
+          </ul>
+          <div class="pcard-foot">Garansi <b>7 hari uang kembali</b>. Tanpa pertanyaan.</div>
+        </div>
+      </div>
+
+      <!-- TRUST -->
+      <div class="trust-strip reveal">
+        <div class="trust"><span class="ti">🔒</span> Pembayaran aman</div>
+        <div class="trust amber"><span class="ti">↩️</span> Garansi 7 hari</div>
+        <div class="trust"><span class="ti">❌</span> Tanpa biaya tersembunyi</div>
+        <div class="trust"><span class="ti">🔄</span> Berhenti kapan saja</div>
+      </div>
+
+      <!-- PAYMENT -->
+      <div class="reveal" style="text-align:center;margin-top:36px">
+        <div style="font-size:12px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#8697A8;margin-bottom:6px">Metode pembayaran</div>
+        <div class="pay-row">
+          <span class="pay">Transfer Bank</span>
+          <span class="pay">QRIS</span>
+          <span class="pay">GoPay</span>
+          <span class="pay">OVO</span>
+          <span class="pay">Dana</span>
+          <span class="pay">Kartu Kredit</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COMPARISON ================= -->
+  <section class="band" id="banding">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Bandingkan Paket</div>
+        <h2>Detail lengkap, tanpa huruf kecil</h2>
+        <p>Semua yang kamu dapat di setiap paket, dalam satu tabel.</p>
+      </div>
+
+      <div class="compare-wrap reveal">
+        <table class="compare">
+          <thead>
+            <tr>
+              <th style="width:30%">Fitur</th>
+              <th class="c" style="width:23%">
+                <div class="th-inner"><span class="em">🌱</span> Gratis</div>
+              </th>
+              <th class="c pro" style="width:23%">
+                <div class="th-inner"><span class="em">⚡</span> Pro</div>
+              </th>
+              <th class="c" style="width:24%">
+                <div class="th-inner"><span class="em">🚀</span> Max</div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="4">Screening & Mesin</td></tr>
+            <tr>
+              <td>Screening saham per hari</td>
+              <td class="c"><span class="cell-text">20 saham</span></td>
+              <td class="c pro-col"><span class="cell-text">Tanpa batas</span></td>
+              <td class="c"><span class="cell-text">Tanpa batas</span></td>
+            </tr>
+            <tr>
+              <td>Akses Momentum Trade Engine</td>
+              <td class="c"><span class="tick y">✓</span></td>
+              <td class="c pro-col"><span class="tick y">✓</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+            <tr>
+              <td>Akses Value Growth Hunter</td>
+              <td class="c"><span class="tick y">✓</span></td>
+              <td class="c pro-col"><span class="tick y">✓</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+            <tr>
+              <td>Filter per mesin</td>
+              <td class="c"><span class="cell-text">3 filter</span></td>
+              <td class="c pro-col"><span class="cell-text">Semua filter</span></td>
+              <td class="c"><span class="cell-text">Semua filter</span></td>
+            </tr>
+            <tr>
+              <td>Filter lanjutan (PBV, dividen)</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick y">✓</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+            <tr>
+              <td>Backtesting strategi</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick n">–</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="4">Watchlist & Alert</td></tr>
+            <tr>
+              <td>Jumlah saham di watchlist</td>
+              <td class="c"><span class="cell-text">5 saham</span></td>
+              <td class="c pro-col"><span class="cell-text">Tanpa batas</span></td>
+              <td class="c"><span class="cell-text">Tanpa batas</span></td>
+            </tr>
+            <tr>
+              <td>Alert email saat skor berubah</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick y">✓</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+            <tr>
+              <td>Alert real-time</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick n">–</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="4">Data & Export</td></tr>
+            <tr>
+              <td>Keterlambatan data</td>
+              <td class="c"><span class="cell-text">EOD</span><span class="cell-sub">akhir hari</span></td>
+              <td class="c pro-col"><span class="cell-text">5 menit</span><span class="cell-sub">delay</span></td>
+              <td class="c"><span class="cell-text">Real-time</span><span class="cell-sub">saat jam bursa</span></td>
+            </tr>
+            <tr>
+              <td>Data historis</td>
+              <td class="c"><span class="cell-text">1 tahun</span></td>
+              <td class="c pro-col"><span class="cell-text">3 tahun</span></td>
+              <td class="c"><span class="cell-text">5 tahun</span></td>
+            </tr>
+            <tr>
+              <td>Export CSV</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick y">✓</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+            <tr>
+              <td>API akses</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick n">–</span></td>
+              <td class="c"><span class="tick y">✓</span></td>
+            </tr>
+
+            <tr class="group-row"><td colspan="4">Dukungan</td></tr>
+            <tr>
+              <td>Dukungan pelanggan</td>
+              <td class="c"><span class="cell-text">Email</span></td>
+              <td class="c pro-col"><span class="cell-text">Email prioritas</span></td>
+              <td class="c"><span class="cell-text">Prioritas + chat</span></td>
+            </tr>
+            <tr>
+              <td>Sesi konsultasi 1-on-1</td>
+              <td class="c"><span class="tick n">–</span></td>
+              <td class="c pro-col"><span class="tick n">–</span></td>
+              <td class="c"><span class="tick y">✓</span><span class="cell-sub">1× per bulan</span></td>
+            </tr>
+            <tr>
+              <td>Garansi uang kembali</td>
+              <td class="c"><span class="tick a">–</span></td>
+              <td class="c pro-col"><span class="tick y">7 hari</span></td>
+              <td class="c"><span class="tick y">7 hari</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">FAQ Harga</div>
+        <h2>Pertanyaan yang sering ditanyakan</h2>
+      </div>
+
+      <div class="faq reveal">
+        <div class="faq-item">
+          <button class="faq-q">
+            Apakah paket Gratis benar-benar gratis selamanya?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Ya. Paket Gratis tidak memiliki batas waktu dan tidak memerlukan kartu kredit. Kamu bisa memakainya selama yang kamu mau, dengan batasan 20 saham screening per hari dan 5 saham di watchlist.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Apa yang terjadi setelah masa coba 7 hari?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Kami tidak meminta kartu kredit saat kamu memulai coba Pro atau Max. Di akhir 7 hari, kamu bisa memilih untuk melanjutkan dengan pembayaran atau kembali ke paket Gratis — tanpa penalti apa pun.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Bagaimana cara kerja garansi 7 hari uang kembali?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Kalau kamu berlangganan Pro atau Max dan merasa tidak cocok dalam 7 hari pertama, cukup hubungi kami lewat email dan kami akan mengembalikan uangmu penuh — tanpa pertanyaan, tanpa proses berbelit.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Bisakah saya berhenti berlangganan kapan saja?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Bisa. Kamu bisa membatalkan langganan kapan saja langsung dari halaman pengaturan akun. Setelah dibatalkan, kamu tetap bisa memakai paket berbayar sampai akhir periode penagihan yang sudah dibayar, lalu otomatis turun ke paket Gratis.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Apakah harga sudah termasuk pajak?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Harga yang ditampilkan belum termasuk PPN sesuai ketentuan yang berlaku. Total akhir akan terlihat jelas di halaman pembayaran sebelum kamu mengonfirmasi.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Metode pembayaran apa saja yang tersedia?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Kami menerima transfer bank, QRIS, GoPay, OVO, Dana, dan kartu kredit. Semua transaksi diproses melalui penyedia pembayaran yang aman dan terenkripsi.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Apakah ada diskon untuk pelajar atau mahasiswa?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Saat ini belum ada diskon khusus pelajar. Namun, paket Gratis sudah cukup untuk belajar mengenal kedua mesin tanpa biaya. Kalau kamu butuh lebih, paket Pro bulanan adalah pilihan paling ringan untuk mulai.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">
+            Kenapa saya perlu upgrade ke Pro atau Max?
+            <span class="plus">+</span>
+          </button>
+          <div class="faq-a"><p>Paket Gratis membatasi jumlah screening, watchlist, dan tidak menyertakan alert atau export. Kalau kamu rutin memakai screener setiap hari, butuh notifikasi saat skor berubah, atau ingin data yang lebih cepat, Pro atau Max akan menghemat waktumu.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CTA ================= -->
+  <section id="daftar" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta-band reveal">
+        <h2>Masih ragu? Mulai dari yang gratis dulu.</h2>
+        <p>Tidak perlu kartu kredit. Tidak perlu komitmen. Coba kedua mesinnya, rasakan bedanya, baru putuskan.</p>
+        <div class="cta-actions">
+          <a href="#" class="btn btn-white btn-lg">Mulai Gratis Sekarang →</a>
+          <a href="#banding" class="btn btn-outline btn-lg">Bandingkan paket lagi</a>
+        </div>
+        <div class="cta-small">Garansi 7 hari untuk paket berbayar · Berhenti kapan saja</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="#" class="logo">
+          <span class="logo-mark">e</span>
+          <span><span class="ezy">ezy</span><span class="saham">saham</span></span>
+        </a>
+        <p>Screener saham untuk pemula Indonesia. Menggabungkan Momentum Trade Engine dan Value Growth Hunter dalam satu tampilan yang mudah dipahami.</p>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h5>Produk</h5>
+          <a href="#">Momentum Trade Engine</a>
+          <a href="#">Value Growth Hunter</a>
+          <a href="#">Screener</a>
+          <a href="#">Harga</a>
+        </div>
+        <div class="foot-col">
+          <h5>Belajar</h5>
+          <a href="#">Kamus Saham</a>
+          <a href="#">Artikel Pemula</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="foot-col">
+          <h5>Perusahaan</h5>
+          <a href="#">Tentang Kami</a>
+          <a href="#">Kontak</a>
+          <a href="#">Kebijakan Privasi</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2025 ezysaham. Prototipe — bukan produk investasi berizin.</span>
+      <span>Dibuat di Indonesia 🇮🇩</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* =========================================================
+   BILLING TOGGLE
+   ========================================================= */
+const billingBtns = document.querySelectorAll('.bt');
+const priceEls = document.querySelectorAll('.price .amt');
+const noteEls = document.querySelectorAll('.price-note[data-m]');
+
+let billing = 'monthly';
+
+function applyBilling(mode){
+  billing = mode;
+
+  billingBtns.forEach(b => b.classList.toggle('active', b.dataset.billing === mode));
+
+  priceEls.forEach(el => {
+    if (el.dataset.m && el.dataset.y){
+      el.textContent = mode === 'monthly' ? el.dataset.m : el.dataset.y;
+    }
+  });
+
+  noteEls.forEach(el => {
+    el.innerHTML = mode === 'monthly' ? el.dataset.m : el.dataset.y;
+  });
+}
+
+billingBtns.forEach(b => {
+  b.addEventListener('click', () => applyBilling(b.dataset.billing));
+});
+
+/* =========================================================
+   FAQ ACCORDION
+   ========================================================= */
+document.querySelectorAll('.faq-q').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const item = btn.parentElement;
+    const ans = item.querySelector('.faq-a');
+    const isOpen = item.classList.contains('open');
+
+    document.querySelectorAll('.faq-item').forEach(i => {
+      i.classList.remove('open');
+      i.querySelector('.faq-a').style.maxHeight = null;
+    });
+
+    if (!isOpen){
+      item.classList.add('open');
+      ans.style.maxHeight = ans.scrollHeight + 'px';
+    }
+  });
+});
+
+/* =========================================================
+   REVEAL ON SCROLL
+   ========================================================= */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting){
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* =========================================================
+   INIT
+   ========================================================= */
+applyBilling('monthly');
+</script>
+</body>
+</html>

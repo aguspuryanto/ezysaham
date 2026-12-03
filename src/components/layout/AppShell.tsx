@@ -7,6 +7,8 @@ import { NAV_ITEMS, isActive } from "./nav";
 import { ThemeToggle } from "./ThemeToggle";
 import { StockSearch } from "./StockSearch";
 import { UserMenu } from "@/components/auth/UserMenu";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { NotificationWatcher } from "@/components/notifications/NotificationWatcher";
 
 function Logo() {
   return (
@@ -26,6 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh">
+      <NotificationWatcher />
       {/* Sidebar desktop */}
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-card px-3 py-4 lg:flex">
         <div className="px-2 pb-6">
@@ -75,6 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="ml-auto flex flex-1 items-center justify-end gap-1 sm:gap-2 lg:ml-0">
               <StockSearch />
+              <NotificationBell />
               <ThemeToggle />
               <UserMenu />
             </div>

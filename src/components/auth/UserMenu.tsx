@@ -62,6 +62,9 @@ export function UserMenu() {
           <Link href="/portfolio" onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2 text-sm hover:bg-accent">
             Portofolio saya
           </Link>
+          <Link href="/notifikasi" onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2 text-sm hover:bg-accent">
+            Notifikasi & Alarm
+          </Link>
           <Link href="/harga" onClick={() => setOpen(false)} className="block rounded-lg px-2 py-2 text-sm hover:bg-accent">
             Paket membership
           </Link>
