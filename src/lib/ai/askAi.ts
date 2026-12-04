@@ -22,7 +22,7 @@ import { ASK_LIMITS } from "./askPresets";
  * volume besar ≠ bukti akumulasi. Jawaban yang melanggar diganti pesan aman.
  */
 
-const PROMPT_VERSION = "ask-v1";
+const PROMPT_VERSION = "ask-v2";
 /** Sisa kredit minimum untuk memanggil AI (1 jawaban ≈ 1–2 kredit). */
 const MIN_CREDITS = 25;
 
