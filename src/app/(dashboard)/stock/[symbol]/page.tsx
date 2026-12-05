@@ -3,14 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
-import { ArrowLeft, Layers, LineChart } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { fetchFundamentals, fetchHistory, fetchIntraday, fetchMonthlyCloses, fetchQuotes, fetchStock, fetchStocks, periodReturns, withQuotes } from "@/lib/api";
 import { summarizeTechnicals } from "@/lib/indicators";
 import { capTier, fundamentalScore } from "@/lib/screener";
 import { fairValues } from "@/lib/valuation";
 import { priceCheck } from "@/lib/priceCheck";
 import { entrySignal } from "@/lib/entrySignal";
-import { strategyFit } from "@/lib/strategyFit";
 import { phaseFlag } from "@/lib/phaseFlag";
 import { accumulationQualityScore } from "@/lib/aqs";
 import { fomoDetector } from "@/lib/fomoDetector";
@@ -19,6 +18,7 @@ import { riskProfile, stockVerdict } from "@/lib/stockVerdict";
 import { analyzeQls } from "@/lib/qls";
 import { analyzeStock } from "@/lib/stockAnalysis";
 import { dividendTrap } from "@/lib/dividendTrap";
+import { stockReport } from "@/lib/stockReport";
 import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
@@ -31,18 +31,15 @@ import { BedahDataCard } from "@/components/stock/BedahDataCard";
 import { AskAiCard } from "@/components/stock/detail/AskAiCard";
 import { AnomalyCard } from "@/components/stock/AnomalyCard";
 import { StockHeader } from "@/components/stock/detail/StockHeader";
-import { VerdictCard } from "@/components/stock/detail/VerdictCard";
 import { VerdictDetail } from "@/components/stock/detail/VerdictDetail";
 import { QuickMetrics } from "@/components/stock/detail/QuickMetrics";
 import { PriceCheckCard } from "@/components/stock/detail/PriceCheckCard";
-import { KeyLevels } from "@/components/stock/detail/KeyLevels";
 import { DividendSection } from "@/components/stock/detail/DividendSection";
-import { StrategyFitBadges } from "@/components/stock/StrategyFitBadges";
 import { AnalysisTabs } from "@/components/stock/detail/AnalysisTabs";
 import { RiskAnalysis } from "@/components/stock/detail/RiskAnalysis";
 import { VerdictSnapshotRecorder } from "@/components/stock/detail/VerdictSnapshotRecorder";
 import { QlsPanel } from "@/components/quality/QlsPanel";
-import { SectionHeading } from "@/components/stock/detail/ui";
+import { ConclusionCard, FundamentalSummaryCard, ProfileCard, ReportNav, ReportSection, StyleFitCards, TechnicalSideCard } from "@/components/stock/detail/ReportSections";
 import {
   AccumulationPanel,
   FundamentalPanel,
@@ -65,10 +62,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Halaman detail saham — dirancang untuk investor pemula:
- * Header → Kesimpulan sederhana (4 pilar) → Chart + Murah/Mahal → "Pelajari lebih dalam" (tab) → Bedah data. Tanya AI melayang di kanan.
- * Prinsip: kesimpulan dulu dalam bahasa sehari-hari, angka & istilah teknis di tab saat dibutuhkan.
- * Backup versi sebelumnya: backup/stock-detail-2026-12-03/.
+ * Halaman detail saham — mengikuti template laporan docs/ANALISA_SAHAM_AI.md:
+ * Header + ringkasan → 1 Profil & katalis → 2 Fundamental (+ valuasi, dividen) → 3 Teknikal & likuiditas (+ chart)
+ * → 4 Kecocokan gaya investasi → 5 Kesimpulan & strategi (+ skor, risiko, QLS, berita) → Bedah data. Tanya AI melayang di kanan.
+ * Detail lama tetap ada di tab tiap bagian. Backup: backup/stock-detail-2026-12-06/ (sebelumnya 2026-12-03).
  */
 export default async function StockDetailPage({ params }: Props) {
   const { symbol: raw } = await params;
@@ -100,7 +97,6 @@ export default async function StockDetailPage({ params }: Props) {
   const tier = capTier(stock.marketCap);
   const valuation = fairValues(stock, all);
   const signal = entrySignal(stock, fundamentals, valuation.median, tech);
-  const fits = strategyFit(stock, fundamentals, tech, signal);
   // Satu status valuasi (Murah/Wajar/Mahal) untuk pilar kesimpulan, kartu samping chart, dan garis chart.
   const price = priceCheck(stock, valuation);
   const flag = phaseFlag(stock, fundamentals, history);
@@ -124,6 +120,8 @@ export default async function StockDetailPage({ params }: Props) {
   const analysis = analyzeStock({ stock: closing, fundamentals, candles: history });
   // Jebakan dividen (docs/DIVIDEN_TRAP.md) — data penutupan EOD.
   const trap = dividendTrap({ stock: closing, fundamentals, candles: history5y, support: analysis.momentum.snapshot.support });
+  // Laporan 5 bagian (docs/ANALISA_SAHAM_AI.md): profil, fundamental, teknikal, gaya investasi, kesimpulan.
+  const report = stockReport({ stock: closing, fundamentals, analysis, price, valuation, trap, candles: history, suspension });
   const risks = riskProfile({ stock, signal, tech, flag, fomo, report: anomalyFallback, avgValue20: anomalyCtx.avgValue20 });
   const verdictSnapshot = {
     symbol: stock.symbol,
@@ -141,91 +139,101 @@ export default async function StockDetailPage({ params }: Props) {
   };
 
   return (
-    <div className={cn(inter.className, "stock-detail space-y-6 text-sm")}>
+    <div className={cn(inter.className, "stock-detail space-y-8 text-sm")}>
       <AutoRefresh />
       <VerdictSnapshotRecorder snapshot={verdictSnapshot} />
-      <Link href="/screener" className="inline-flex min-h-8 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Kembali ke screener
-      </Link>
-
-      {/* 1. Header */}
-      <StockHeader stock={stock} tier={tier} suspension={suspension} isLive={isLive} />
-
-      {/* 2. Kesimpulan sederhana — informasi utama pertama */}
-      <VerdictCard analysis={analysis} price={price} />
-
-      {/* 3. Chart (area utama) + skenario harga */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="min-w-0 space-y-3 p-4 sm:p-5 lg:col-span-2">
-          <SectionHeading
-            icon={LineChart}
-            title="Pergerakan Harga"
-            description="Tampil 1 hari terakhir. Pilih rentang lebih panjang (mis. 1T) untuk melihat tren. Garis putus-putus = batas murah, nilai wajar, batas mahal."
-          />
-          <StockChartPanel
-            symbol={stock.symbol}
-            initialData={history}
-            initialRange="1y"
-            initialIntraday={hasIntraday ? intraday1d : null}
-            defaultRange={hasIntraday ? "1d" : "1y"}
-            returns={returns}
-            valuationLevels={{ fairMedian: valuation.median }}
-          />
-        </Card>
-        <PriceCheckCard check={price} asOf={closing.lastDate} />
+      <div className="space-y-4">
+        <Link href="/screener" className="inline-flex min-h-8 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> Kembali ke screener
+        </Link>
+        <StockHeader stock={stock} tier={tier} suspension={suspension} isLive={isLive} />
+        {/* Ringkasan + navigasi 5 bagian (docs/ANALISA_SAHAM_AI.md) */}
+        <ReportNav report={report} verdict={analysis.verdict.verdict} />
       </div>
 
-      {/* 4. Detail per kategori — untuk yang ingin mendalami */}
-      <Card className="p-4 sm:p-5">
-        <SectionHeading id="analysis-title" icon={Layers} title="Pelajari Lebih Dalam" description="Angka, istilah, dan alasan di balik kesimpulan. Pilih topik yang ingin dipelajari." />
-        <div className="mt-3">
+      {/* 1. Profil & katalis */}
+      <ReportSection id="profil" description="Apa bisnisnya, apa yang menggerakkan pendapatannya, dan agenda yang bisa memengaruhi harga.">
+        <ProfileCard report={report} symbol={stock.symbol} />
+      </ReportSection>
+
+      {/* 2. Fundamental singkat + valuasi */}
+      <ReportSection id="fundamental" description="Kinerja keuangan, kesehatan neraca, valuasi dibanding sektor, dan dividen.">
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="min-w-0 lg:col-span-2">
+            <FundamentalSummaryCard report={report} />
+          </div>
+          <PriceCheckCard check={price} asOf={closing.lastDate} />
+        </div>
+        <Card className="p-4 sm:p-5">
           <AnalysisTabs
             tabs={[
-              { key: "skor", label: "Skor & Skenario", content: <VerdictDetail analysis={analysis} isLive={isLive} /> },
               {
                 key: "fundamental",
-                label: "Fundamental",
+                label: "Detail fundamental",
                 content: (
                   <div className="space-y-6">
                     <QuickMetrics stock={stock} fundamentals={fundamentals} />
-                    {fits.length > 0 && (
-                      <section>
-                        <h3 className="mb-2 text-sm font-semibold">Cocok untuk gaya investasi apa?</h3>
-                        <StrategyFitBadges fits={fits} />
-                      </section>
-                    )}
                     <FundamentalPanel stock={stock} fundamentals={fundamentals} signal={signal} score={score} valuation={valuation} />
                   </div>
                 ),
               },
-              {
-                key: "teknikal",
-                label: "Teknikal",
-                content: (
-                  <div className="space-y-6">
-                    <KeyLevels price={stock.price} support={analysis.momentum.snapshot.support} resistance={analysis.momentum.snapshot.resistance} />
-                    <TechnicalPanel stock={stock} tech={tech} signal={signal} fomo={fomo} />
-                  </div>
-                ),
-              },
-              { key: "risiko", label: "Risiko", content: <RiskAnalysis categories={risks} report={anomalyFallback} /> },
-              {
-                key: "dividen",
-                label: "Dividen",
-                content: <DividendSection trap={trap} fundamentals={fundamentals} price={stock.price} symbol={stock.symbol} />,
-              },
+              { key: "dividen", label: "Dividen & Anti-Dividen Trap", content: <DividendSection trap={trap} fundamentals={fundamentals} price={stock.price} symbol={stock.symbol} /> },
+            ]}
+          />
+        </Card>
+      </ReportSection>
+
+      {/* 3. Teknikal & likuiditas */}
+      <ReportSection id="teknikal" description="Arah tren harian & mingguan, level penting, dan seberapa mudah keluar-masuk posisi.">
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Card className="min-w-0 space-y-3 p-4 sm:p-5 lg:col-span-2">
+            <p className="text-[13px] text-muted-foreground">Tampil 1 hari terakhir; pilih 1T untuk melihat tren. Garis putus-putus = batas murah, nilai wajar, batas mahal.</p>
+            <StockChartPanel
+              symbol={stock.symbol}
+              initialData={history}
+              initialRange="1y"
+              initialIntraday={hasIntraday ? intraday1d : null}
+              defaultRange={hasIntraday ? "1d" : "1y"}
+              returns={returns}
+              valuationLevels={{ fairMedian: valuation.median }}
+            />
+          </Card>
+          <TechnicalSideCard report={report} price={stock.price} />
+        </div>
+        <Card className="p-4 sm:p-5">
+          <AnalysisTabs
+            tabs={[
+              { key: "teknikal", label: "Indikator teknikal", content: <TechnicalPanel stock={stock} tech={tech} signal={signal} fomo={fomo} /> },
               { key: "akumulasi", label: "Akumulasi", content: <AccumulationPanel aqs={aqs} flag={flag} /> },
+            ]}
+          />
+        </Card>
+      </ReportSection>
+
+      {/* 4. Kecocokan gaya investasi */}
+      <ReportSection id="gaya" description="Sangat Cocok / Cukup Cocok / Kurang Cocok untuk tiap gaya, beserta alasannya.">
+        <StyleFitCards styles={report.styles} />
+      </ReportSection>
+
+      {/* 5. Kesimpulan & strategi */}
+      <ReportSection id="kesimpulan" description="Gaya yang paling sesuai saat ini, risiko utama, dan tabel perbandingan.">
+        <ConclusionCard report={report} />
+        <Card className="p-4 sm:p-5">
+          <AnalysisTabs
+            tabs={[
+              { key: "skor", label: "Skor & Skenario", content: <VerdictDetail analysis={analysis} isLive={isLive} /> },
+              { key: "risiko", label: "Risiko", content: <RiskAnalysis categories={risks} report={anomalyFallback} /> },
               { key: "qls", label: "QLS & Entry", content: <QlsPanel result={qls} price={stock.price} /> },
               { key: "berita", label: "Berita & Aksi Korporasi", content: <NewsPanel symbol={stock.symbol} suspension={suspension} /> },
             ]}
           />
-        </div>
-      </Card>
+        </Card>
+      </ReportSection>
 
       {/* Tanya AI — tombol melayang di tepi kanan (tengah layar), membuka panel tanya-jawab */}
       <AskAiCard symbol={stock.symbol} />
 
-      {/* 6. Bedah data — versi aturan (narasi AI dinonaktifkan; lihat lib/bedahAi.ts untuk mengaktifkan lagi) */}
+      {/* Bedah data — versi aturan (narasi AI dinonaktifkan; lihat lib/bedahAi.ts untuk mengaktifkan lagi) */}
       <BedahDataCard symbol={stock.symbol} result={{ source: "rules", sections: bedahRules, reason: "AI dinonaktifkan" }} asOf={stock.lastDate} />
 
       {/* Deteksi anomali oleh AI bila kredit tersedia; otomatis kembali ke versi aturan bila tidak. */}
