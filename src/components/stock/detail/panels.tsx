@@ -1,4 +1,4 @@
-import { Building2, CircleAlert, CircleCheck, ExternalLink, Globe, Info, Newspaper, Sparkles, TriangleAlert, Users } from "lucide-react";
+import { CircleAlert, CircleCheck, ExternalLink, Globe, Info, Newspaper, Sparkles, TriangleAlert, Users } from "lucide-react";
 import type { Fundamentals, Stock } from "@/lib/types";
 import type { TermId } from "@/lib/glossary";
 import { isFinancial, type EntrySignal } from "@/lib/entrySignal";
@@ -23,7 +23,6 @@ import { Badge } from "@/components/ui/misc";
 import { TermTooltip } from "@/components/ui/TermTooltip";
 import { FinancialTrendChart } from "@/components/charts/FinancialTrendChart";
 import { AqsBox, FomoDetectorList, FundamentalChecklist, PhaseFlagBox, TimingNotes } from "../SignalBlocks";
-import { DividendCalculator } from "../DividendCalculator";
 import { EmptyState } from "./ui";
 
 type Rate = "good" | "ok" | "bad";
@@ -433,42 +432,6 @@ export function AccumulationPanel({ aqs, flag }: { aqs: AqsResult; flag: PhaseFl
 }
 
 // ── D. Dividen ───────────────────────────────────────────────────────────
-export function DividendPanel({ fundamentals: f, price }: { fundamentals: Fundamentals | null; price: number }) {
-  if (f?.dividendYield == null && !f?.dividendHistory.length) {
-    return (
-      <EmptyState icon={Building2} title="Belum ada data dividen">
-        Saham ini tidak membagikan dividen dalam riwayat yang tersedia, atau datanya belum ada di sumber.
-      </EmptyState>
-    );
-  }
-  const dps = f.dividendPerShare;
-  return (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-      <div className="space-y-4">
-        <dl className="grid grid-cols-3 gap-3 text-sm">
-          <Metric label={<TermTooltip term="dividend-yield">Yield</TermTooltip>} value={f.dividendYield == null ? "—" : `${formatNumber(f.dividendYield, 2)}%`} />
-          <Metric label={<TermTooltip term="payout-ratio">Payout</TermTooltip>} value={f.payoutRatio == null ? "—" : `${formatNumber(f.payoutRatio, 0)}%`} />
-          <Metric label={<TermTooltip term="dps">DPS (TTM)</TermTooltip>} value={dps == null ? "—" : formatNumber(dps, dps % 1 ? 2 : 0)} />
-        </dl>
-        {f.dividendHistory.length > 0 && (
-          <Group title="Riwayat (tanggal ex-dividen)">
-            <ul className="divide-y text-sm">
-              {f.dividendHistory.slice(0, 8).map((d) => (
-                <li key={d.date} className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground">{formatDate(d.date)}</span>
-                  <span className="font-medium tabular-nums">Rp{formatNumber(d.amount, d.amount % 1 ? 2 : 0)}</span>
-                </li>
-              ))}
-            </ul>
-          </Group>
-        )}
-        <p className="text-xs text-muted-foreground">Tanggal pembayaran belum tersedia di sumber data. Yield dihitung dari dividen 12 bulan terakhir.</p>
-      </div>
-      <div>{dps != null && dps > 0 && <DividendCalculator dps={dps} price={price} />}</div>
-    </div>
-  );
-}
-
 // ── E. Berita & aksi korporasi ───────────────────────────────────────────
 export function NewsPanel({ symbol, suspension }: { symbol: string; suspension: Suspension | null }) {
   return (

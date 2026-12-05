@@ -36,7 +36,7 @@ import { VerdictDetail } from "@/components/stock/detail/VerdictDetail";
 import { QuickMetrics } from "@/components/stock/detail/QuickMetrics";
 import { PriceCheckCard } from "@/components/stock/detail/PriceCheckCard";
 import { KeyLevels } from "@/components/stock/detail/KeyLevels";
-import { DividendTrapCard } from "@/components/stock/detail/DividendTrapCard";
+import { DividendSection } from "@/components/stock/detail/DividendSection";
 import { StrategyFitBadges } from "@/components/stock/StrategyFitBadges";
 import { AnalysisTabs } from "@/components/stock/detail/AnalysisTabs";
 import { RiskAnalysis } from "@/components/stock/detail/RiskAnalysis";
@@ -45,7 +45,6 @@ import { QlsPanel } from "@/components/quality/QlsPanel";
 import { SectionHeading } from "@/components/stock/detail/ui";
 import {
   AccumulationPanel,
-  DividendPanel,
   FundamentalPanel,
   NewsPanel,
   TechnicalPanel,
@@ -213,12 +212,7 @@ export default async function StockDetailPage({ params }: Props) {
               {
                 key: "dividen",
                 label: "Dividen",
-                content: (
-                  <div className="space-y-6">
-                    <DividendTrapCard trap={trap} symbol={stock.symbol} />
-                    <DividendPanel fundamentals={fundamentals} price={stock.price} />
-                  </div>
-                ),
+                content: <DividendSection trap={trap} fundamentals={fundamentals} price={stock.price} symbol={stock.symbol} />,
               },
               { key: "akumulasi", label: "Akumulasi", content: <AccumulationPanel aqs={aqs} flag={flag} /> },
               { key: "qls", label: "QLS & Entry", content: <QlsPanel result={qls} price={stock.price} /> },
