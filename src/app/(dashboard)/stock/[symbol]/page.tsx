@@ -18,6 +18,7 @@ import { detectSuspension } from "@/lib/suspension";
 import { riskProfile, stockVerdict } from "@/lib/stockVerdict";
 import { analyzeQls } from "@/lib/qls";
 import { analyzeStock } from "@/lib/stockAnalysis";
+import { dividendTrap } from "@/lib/dividendTrap";
 import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
@@ -35,6 +36,7 @@ import { VerdictDetail } from "@/components/stock/detail/VerdictDetail";
 import { QuickMetrics } from "@/components/stock/detail/QuickMetrics";
 import { PriceCheckCard } from "@/components/stock/detail/PriceCheckCard";
 import { KeyLevels } from "@/components/stock/detail/KeyLevels";
+import { DividendTrapCard } from "@/components/stock/detail/DividendTrapCard";
 import { StrategyFitBadges } from "@/components/stock/StrategyFitBadges";
 import { AnalysisTabs } from "@/components/stock/detail/AnalysisTabs";
 import { RiskAnalysis } from "@/components/stock/detail/RiskAnalysis";
@@ -74,7 +76,7 @@ export default async function StockDetailPage({ params }: Props) {
   const symbol = raw.toUpperCase();
   if (!/^[A-Z0-9]{2,8}$/.test(symbol)) notFound();
 
-  const [all, history, fundamentals, quotes, monthly, intraday1d] = await Promise.all([
+  const [all, history, fundamentals, quotes, monthly, intraday1d, history5y] = await Promise.all([
     fetchStocks(),
     fetchHistory(symbol, "1y"),
     fetchFundamentals(symbol),
@@ -82,6 +84,8 @@ export default async function StockDetailPage({ params }: Props) {
     fetchMonthlyCloses(symbol),
     // Chart dibuka di 1 hari (intraday); bila tidak tersedia kembali ke candle harian 1 tahun.
     fetchIntraday(symbol, "1d").catch(() => null),
+    // 5 tahun harian untuk reaksi harga di sekitar ex-date (cek jebakan dividen). Cache 6 jam.
+    fetchHistory(symbol, "5y", 21600).catch(() => []),
   ]);
   const hasIntraday = Boolean(intraday1d?.points.length);
   const closing = all.find((s) => s.symbol === symbol);
@@ -119,6 +123,8 @@ export default async function StockDetailPage({ params }: Props) {
   const qls = analyzeQls(closing, fundamentals, history, { asOf: closing.lastDate });
   // Fundamental · Momentum · Risk dinilai terpisah (EOD) — lihat docs/FUNDAMENTAL_MOMENTUM.md.
   const analysis = analyzeStock({ stock: closing, fundamentals, candles: history });
+  // Jebakan dividen (docs/DIVIDEN_TRAP.md) — data penutupan EOD.
+  const trap = dividendTrap({ stock: closing, fundamentals, candles: history5y, support: analysis.momentum.snapshot.support });
   const risks = riskProfile({ stock, signal, tech, flag, fomo, report: anomalyFallback, avgValue20: anomalyCtx.avgValue20 });
   const verdictSnapshot = {
     symbol: stock.symbol,
@@ -204,7 +210,16 @@ export default async function StockDetailPage({ params }: Props) {
                 ),
               },
               { key: "risiko", label: "Risiko", content: <RiskAnalysis categories={risks} report={anomalyFallback} /> },
-              { key: "dividen", label: "Dividen", content: <DividendPanel fundamentals={fundamentals} price={stock.price} /> },
+              {
+                key: "dividen",
+                label: "Dividen",
+                content: (
+                  <div className="space-y-6">
+                    <DividendTrapCard trap={trap} symbol={stock.symbol} />
+                    <DividendPanel fundamentals={fundamentals} price={stock.price} />
+                  </div>
+                ),
+              },
               { key: "akumulasi", label: "Akumulasi", content: <AccumulationPanel aqs={aqs} flag={flag} /> },
               { key: "qls", label: "QLS & Entry", content: <QlsPanel result={qls} price={stock.price} /> },
               { key: "berita", label: "Berita & Aksi Korporasi", content: <NewsPanel symbol={stock.symbol} suspension={suspension} /> },
