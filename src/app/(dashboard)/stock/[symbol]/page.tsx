@@ -22,6 +22,8 @@ import { stockReport } from "@/lib/stockReport";
 import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
+import { getProfileAi } from "@/lib/ai/profileAi";
+import type { StockReport } from "@/lib/stockReport";
 import type { Fundamentals, Stock } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -153,11 +155,17 @@ export default async function StockDetailPage({ params }: Props) {
 
       {/* 1. Profil & katalis */}
       <ReportSection id="profil" description="Apa bisnisnya, apa yang menggerakkan pendapatannya, dan agenda yang bisa memengaruhi harga.">
-        <ProfileCard report={report} symbol={stock.symbol} />
+        {/* Ringkasan bisnis oleh AI dari profil Yahoo (klasifikasi BEI bisa tertinggal, mis. FUTR). Versi aturan tampil dulu. */}
+        <Suspense fallback={<ProfileCard report={report} symbol={stock.symbol} yahooIndustry={fundamentals?.profile?.industry} pending={Boolean(fundamentals?.profile?.summary)} />}>
+          <ProfileAsync report={report} stock={closing} fundamentals={fundamentals} />
+        </Suspense>
       </ReportSection>
 
       {/* 2. Fundamental singkat + valuasi */}
       <ReportSection id="fundamental" description="Kinerja keuangan, kesehatan neraca, valuasi dibanding sektor, dan dividen.">
+        <Suspense fallback={null}>
+          <PeerNoteAsync stock={closing} fundamentals={fundamentals} />
+        </Suspense>
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2">
             <FundamentalSummaryCard report={report} />
@@ -241,6 +249,24 @@ export default async function StockDetailPage({ params }: Props) {
         <AnomalyAsync stock={closing} fundamentals={fundamentals} ctx={anomalyCtx} rules={anomalyFallback} />
       </Suspense> */}
     </div>
+  );
+}
+
+/** Profil bisnis: ringkasan AI dari Yahoo bila tersedia, selain itu versi aturan dari klasifikasi BEI. */
+async function ProfileAsync({ report, stock, fundamentals }: { report: StockReport; stock: Stock; fundamentals: Fundamentals | null }) {
+  const ai = await getProfileAi(stock, fundamentals);
+  return <ProfileCard report={report} symbol={stock.symbol} ai={ai} yahooIndustry={fundamentals?.profile?.industry} />;
+}
+
+/** Catatan di bagian Fundamental bila bisnis terkini berbeda dari sektor BEI (pembanding PER/PBV tetap sektor BEI). */
+async function PeerNoteAsync({ stock, fundamentals }: { stock: Stock; fundamentals: Fundamentals | null }) {
+  const ai = await getProfileAi(stock, fundamentals);
+  if (!ai?.differsFromIdx) return null;
+  return (
+    <p className="rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-[13px] text-warn">
+      <span className="font-semibold">Catatan pembanding:</span> bisnis terkini {stock.symbol} berbeda dari sektor BEI-nya ({stock.subSector}). PER, PBV, dan nilai wajar di bawah tetap
+      dibandingkan dengan sektor BEI tersebut, jadi bisa kurang relevan.
+    </p>
   );
 }
 

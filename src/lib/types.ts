@@ -113,6 +113,8 @@ export interface Fundamentals {
   yearly?: { year: number; revenue: number | null; earnings: number | null }[];
   /** Mata uang laporan keuangan dari Yahoo (mis. IDR atau USD) */
   financialCurrency?: string | null;
+  /** Profil perusahaan dari Yahoo (bisnis terkini). Opsional: cache lama mungkin belum punya. */
+  profile?: { sector: string | null; industry: string | null; summary: string | null; website: string | null } | null;
   source: string | null;
   fetchedAt: string | null;
 }

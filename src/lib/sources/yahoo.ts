@@ -276,6 +276,17 @@ export interface YahooFundamentals {
   yearly: { year: number; revenue: number | null; earnings: number | null }[];
   /** Mata uang laporan keuangan (mis. IDR atau USD) */
   financialCurrency: string | null;
+  /** Profil perusahaan Yahoo (assetProfile) — bisnis terkini, bisa berbeda dari klasifikasi BEI. */
+  profile: YahooProfile | null;
+}
+
+export interface YahooProfile {
+  /** Sektor & industri versi Yahoo (bahasa Inggris), mis. "Industrials" / "Engineering & Construction" */
+  sector: string | null;
+  industry: string | null;
+  /** Deskripsi bisnis (bahasa Inggris) */
+  summary: string | null;
+  website: string | null;
 }
 
 /** Riwayat dividen 5 tahun (endpoint chart, tanpa crumb). */
@@ -309,6 +320,14 @@ function ttmDividend(history: { date: string; amount: number }[]): number | null
   return sum > 0 ? Math.round(sum * 100) / 100 : null;
 }
 
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+
+function toProfile(ap: any): YahooProfile | null {
+  if (!ap) return null;
+  const p = { sector: str(ap.sector), industry: str(ap.industry), summary: str(ap.longBusinessSummary)?.slice(0, 3000) ?? null, website: str(ap.website) };
+  return p.sector || p.industry || p.summary ? p : null;
+}
+
 /**
  * Dividen & rasio neraca untuk satu saham. null = data tidak tersedia (bukan nol).
  * Catatan skema Yahoo: dividendYield/payoutRatio/profitMargins/*Growth berupa pecahan,
@@ -324,7 +343,7 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
     let res: Response;
     try {
       res = await fetch(
-        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=summaryDetail,financialData,defaultKeyStatistics,earnings,incomeStatementHistory&crumb=${encodeURIComponent(session.crumb)}`,
+        `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(symbol)}?modules=summaryDetail,financialData,defaultKeyStatistics,earnings,incomeStatementHistory,assetProfile&crumb=${encodeURIComponent(session.crumb)}`,
         { headers: { "User-Agent": USER_AGENT, Cookie: session.cookie }, next: { revalidate: 21600 } },
       );
     } catch {
@@ -384,6 +403,7 @@ export async function fetchYahooFundamentals(code: string): Promise<YahooFundame
       heldInsiders: pct(raw(ks?.heldPercentInsiders)),
       yearly,
       financialCurrency: typeof fd?.financialCurrency === "string" ? fd.financialCurrency : null,
+      profile: toProfile(result.assetProfile),
     };
   }
   return null;

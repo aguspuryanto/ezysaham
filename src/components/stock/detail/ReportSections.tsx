@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, LoaderCircle, Sparkles } from "lucide-react";
 import type { EvidenceKind } from "@/lib/stockAnalysis";
+import type { ProfileAi } from "@/lib/ai/profileAi";
 import type { Line, StockReport, StyleFit } from "@/lib/stockReport";
 import { formatDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -84,27 +85,66 @@ export function ReportNav({ report, verdict }: { report: StockReport; verdict: s
 }
 
 // ── 1 ──────────────────────────────────────────────────────────────────
-export function ProfileCard({ report, symbol }: { report: StockReport; symbol: string }) {
+/**
+ * ai = ringkasan AI dari profil Yahoo (lib/ai/profileAi.ts); null = tidak tersedia → versi aturan dari klasifikasi BEI.
+ * pending = AI sedang menyusun (fallback Suspense).
+ */
+export function ProfileCard({
+  report,
+  symbol,
+  ai = null,
+  yahooIndustry = null,
+  pending = false,
+}: {
+  report: StockReport;
+  symbol: string;
+  ai?: ProfileAi | null;
+  yahooIndustry?: string | null;
+  pending?: boolean;
+}) {
   const p = report.profile;
+  const business = ai?.business ?? p.business;
+  const drivers = ai?.drivers.length ? ai.drivers : p.drivers;
   return (
     <Card className="grid gap-6 p-4 sm:p-5 lg:grid-cols-2">
       <div className="space-y-2 text-[13px]">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Bisnis</h3>
-        <p className="font-medium">{p.business}</p>
-        <p className="text-muted-foreground">{p.sector}</p>
-        {p.drivers.length > 0 && (
+        <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Bisnis
+          {ai && (
+            <span className="inline-flex items-center gap-1 rounded bg-violet-500/10 px-1.5 py-px text-[10px] font-semibold tracking-normal text-violet-600 normal-case dark:text-violet-400">
+              <Sparkles className="size-3" aria-hidden /> Ringkasan AI
+            </span>
+          )}
+        </h3>
+        <p className="font-medium">{business}</p>
+        {pending && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Menyusun ringkasan bisnis terkini…
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Klasifikasi BEI: {p.sector}
+          {(ai?.yahooIndustry ?? yahooIndustry) && <> · Yahoo Finance: {ai?.yahooIndustry ?? yahooIndustry}</>}
+        </p>
+        {ai?.differsFromIdx && (
+          <p className="rounded-md bg-warn-soft px-2.5 py-1.5 text-xs text-warn">
+            <span className="font-semibold">Bisnis terkini berbeda dari klasifikasi BEI.</span> {ai.idxNote ?? "Klasifikasi resmi bisa tertinggal dari bisnis terbaru emiten."}
+          </p>
+        )}
+        {drivers.length > 0 && (
           <>
             <p className="flex items-center gap-1.5 pt-1 font-medium">
               Penggerak utama pendapatan
-              <InfoTip icon title="Penggerak pendapatan" body="Faktor yang umumnya menggerakkan pendapatan di industri ini (pengetahuan umum industri), bukan kutipan dari laporan emiten." />
+              <InfoTip icon title="Penggerak pendapatan" body="Faktor yang umumnya menggerakkan pendapatan di bisnis seperti ini (pengetahuan umum industri), bukan kutipan dari laporan emiten." />
             </p>
             <ul className="list-disc space-y-0.5 pl-4 text-foreground/85">
-              {p.drivers.map((d) => (
+              {drivers.map((d) => (
                 <li key={d}>{d}</li>
               ))}
             </ul>
           </>
         )}
+        {ai && <p className="text-[11px] text-muted-foreground">Diringkas AI dari deskripsi perusahaan di Yahoo Finance; bisa keliru — cek situs resmi emiten.</p>}
       </div>
       <div className="space-y-2 text-[13px]">
         <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Katalis & agenda (3 bulan)</h3>
