@@ -160,79 +160,13 @@ export function FundamentalPanel({
         <p className="mt-3 border-t pt-2.5 text-[11px] leading-relaxed text-muted-foreground">{FUNDAMENTAL_DISCLAIMER}</p>
       </section>
 
-      {/* 2. Grafik Tren Laba & Pendapatan + Perbandingan Industri */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Group title="Tren pendapatan & laba bersih">
-          <FinancialTrendChart points={yearlyPoints} currency={f?.financialCurrency} />
-        </Group>
-
-        <Group title="Perbandingan rasio dengan industri">
-          <div className="space-y-2.5 rounded-xl border bg-card p-3.5 sm:p-4">
-            <p className="text-xs text-muted-foreground">
-              {valuation.peers
-                ? `Dibandingkan dengan median ${valuation.peers.level} ${valuation.peers.group} (${valuation.peers.count} emiten).`
-                : "Pembanding median industri belum mencukupi; ditampilkan patokan umum."}
-            </p>
-            <div className="divide-y">
-              {comparisons.map((item) => (
-                <div key={item.key} className="space-y-2 py-3 first:pt-1 last:pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">
-                        <TermTooltip term={item.key}>{item.label}</TermTooltip>
-                      </span>
-                      <Badge variant={COMPARE_BADGE[item.tone]}>{item.statusLabel}</Badge>
-                    </div>
-                    <div className="text-right text-xs tabular-nums">
-                      <span className="font-bold text-foreground">{stock.symbol}: {item.companyFormatted}</span>
-                      <span className="mx-1.5 text-muted-foreground">vs</span>
-                      <span className="text-muted-foreground">
-                        {item.benchmarkLabel}: {item.benchmarkFormatted}
-                      </span>
-                    </div>
-                  </div>
-
-                  {item.companyBarPct != null && item.benchmarkBarPct != null && (
-                    <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
-                      <div className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{stock.symbol}</span>
-                          <span className="tabular-nums">{item.companyFormatted}</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={cn(
-                              "h-full rounded-full",
-                              item.tone === "good" ? "bg-up" : item.tone === "bad" ? "bg-down" : "bg-primary",
-                            )}
-                            style={{ width: `${item.companyBarPct}%` }}
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="flex justify-between">
-                          <span>{item.benchmarkLabel}</span>
-                          <span className="tabular-nums">{item.benchmarkFormatted}</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-muted-foreground/50" style={{ width: `${item.benchmarkBarPct}%` }} />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <p className="text-xs leading-relaxed text-foreground/85">{item.detail}</p>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground">{item.explanation}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </Group>
-      </div>
-
-      {/* 3. Detail Rasio + Harga Wajar + Checklist */}
+      {/* 2. Dua kolom yang mengalir sendiri-sendiri (tanpa baris bersama), agar tidak ada celah kosong:
+          kiri = grafik tren + detail rasio; kanan = perbandingan industri + harga wajar + checklist. */}
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
         <div className="space-y-6">
+          <Group title="Tren pendapatan & laba bersih">
+            <FinancialTrendChart points={yearlyPoints} currency={f?.financialCurrency} />
+          </Group>
           <Group title="Valuasi">
             <Ratio label="PER" term="per" value={stock.peRatio} fmt={(v) => `${formatNumber(v, 1)}x`} rate={(v) => (v <= 0 ? "bad" : v < 15 ? "good" : v < 25 ? "ok" : "bad")} note={RATIO_EXPLANATIONS.per} />
             <Ratio label="PBV" term="pbv" value={stock.pbv} fmt={(v) => `${formatNumber(v, 2)}x`} rate={(v) => (v <= 0 ? "bad" : v < 1.5 ? "good" : v < 3 ? "ok" : "bad")} note={RATIO_EXPLANATIONS.pbv} />
@@ -256,6 +190,68 @@ export function FundamentalPanel({
         </div>
 
         <div className="space-y-6">
+          <Group title="Perbandingan rasio dengan industri">
+            <div className="space-y-2.5 rounded-xl border bg-card p-3.5 sm:p-4">
+              <p className="text-xs text-muted-foreground">
+                {valuation.peers
+                  ? `Dibandingkan dengan median ${valuation.peers.level} ${valuation.peers.group} (${valuation.peers.count} emiten).`
+                  : "Pembanding median industri belum mencukupi; ditampilkan patokan umum."}
+              </p>
+              <div className="divide-y">
+                {comparisons.map((item) => (
+                  <div key={item.key} className="space-y-2 py-3 first:pt-1 last:pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold">
+                          <TermTooltip term={item.key}>{item.label}</TermTooltip>
+                        </span>
+                        <Badge variant={COMPARE_BADGE[item.tone]}>{item.statusLabel}</Badge>
+                      </div>
+                      <div className="text-right text-xs tabular-nums">
+                        <span className="font-bold text-foreground">{stock.symbol}: {item.companyFormatted}</span>
+                        <span className="mx-1.5 text-muted-foreground">vs</span>
+                        <span className="text-muted-foreground">
+                          {item.benchmarkLabel}: {item.benchmarkFormatted}
+                        </span>
+                      </div>
+                    </div>
+
+                    {item.companyBarPct != null && item.benchmarkBarPct != null && (
+                      <div className="grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
+                        <div className="space-y-1">
+                          <div className="flex justify-between">
+                            <span>{stock.symbol}</span>
+                            <span className="tabular-nums">{item.companyFormatted}</span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                            <div
+                              className={cn(
+                                "h-full rounded-full",
+                                item.tone === "good" ? "bg-up" : item.tone === "bad" ? "bg-down" : "bg-primary",
+                              )}
+                              style={{ width: `${item.companyBarPct}%` }}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between">
+                            <span>{item.benchmarkLabel}</span>
+                            <span className="tabular-nums">{item.benchmarkFormatted}</span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                            <div className="h-full rounded-full bg-muted-foreground/50" style={{ width: `${item.benchmarkBarPct}%` }} />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <p className="text-xs leading-relaxed text-foreground/85">{item.detail}</p>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">{item.explanation}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Group>
           <Group title="Estimasi harga wajar">
             <div className="rounded-xl border bg-muted/40 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
