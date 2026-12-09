@@ -1,11 +1,10 @@
-import { ChevronDown, CircleCheck, CircleX, Crosshair, TriangleAlert } from "lucide-react";
+import { ChevronDown, CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import type { DataStatus, Indicator, QlsResult } from "@/lib/qls/types";
-import { formatDate, formatPercent, formatPrice } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { InfoTip, TermTooltip } from "@/components/ui/TermTooltip";
 import { VerdictChip } from "./QlsScreener";
 import { FOMO_STYLE, LIQ_STYLE } from "./styles";
-import { PositionSizer } from "./PositionSizer";
 
 const STATUS_LABEL: Record<DataStatus, { text: string; className: string }> = {
   OK: { text: "OK", className: "text-muted-foreground" },
@@ -97,8 +96,8 @@ function Reasons({ items }: { items: string[] }) {
   );
 }
 
-/** Tab "QLS & Entry" di halaman detail saham: skor, breakdown 4 lapisan, entry plan, position sizing. */
-export function QlsPanel({ result: r, price }: { result: QlsResult; price: number }) {
+/** Rincian QLS di bagian Rencana Transaksi detail saham: skor & breakdown 4 lapisan. Level entry/SL/TP & sizing ada di TradingPlanSection. */
+export function QlsPanel({ result: r }: { result: QlsResult }) {
   const plan = r.entry.plan;
   return (
     <div className="space-y-5">
@@ -199,32 +198,6 @@ export function QlsPanel({ result: r, price }: { result: QlsResult; price: numbe
             </div>
           )}
 
-          {plan && (
-            <div className="space-y-3 rounded-lg border border-up/40 bg-up-soft/50 p-3">
-              <p className="flex items-center gap-2 text-sm font-semibold text-up">
-                <Crosshair className="size-4" aria-hidden /> {plan.strategy}
-              </p>
-              <p className="text-[13px] text-foreground">{plan.reason}</p>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-                <Cell label="Entry zone" value={`${formatPrice(plan.zoneLow)} – ${formatPrice(plan.zoneHigh)}`} />
-                <Cell label="Entry price" value={formatPrice(plan.entry)} />
-                <Cell label="Stop loss" value={formatPrice(plan.stopLoss)} sub={`−${formatPercent(plan.riskPct, 1, false)}`} tone="text-down" />
-                <Cell label="Risk/Reward" value="1 : 1,5 / 2 / 3" />
-                <Cell label="TP1 (1,5R)" value={formatPrice(plan.tp1)} tone="text-up" />
-                <Cell label="TP2 (2R)" value={formatPrice(plan.tp2)} tone="text-up" />
-                <Cell label="TP3 (3R)" value={formatPrice(plan.tp3)} tone="text-up" />
-                <Cell label="Risiko per lembar" value={formatPrice(plan.risk)} />
-              </dl>
-              <div>
-                <p className="text-xs font-semibold">Sinyal batal bila</p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[13px] text-muted-foreground">
-                  {plan.invalidation.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          )}
           {r.entry.notes.map((n) => (
             <p key={n} className="text-[13px] text-muted-foreground">{n}</p>
           ))}
@@ -248,31 +221,14 @@ export function QlsPanel({ result: r, price }: { result: QlsResult; price: numbe
               ))}
             </div>
           )}
-          {r.fomo.tech && (
-            <p className="text-xs text-muted-foreground">
-              Support terdekat {formatPrice(r.fomo.tech.support)} · resistance terdekat {formatPrice(r.fomo.tech.resistance)} (pivot harga 120 hari) · ATR14{" "}
-              {formatPrice(r.fomo.tech.atr14)}
-            </p>
-          )}
         </Layer>
       </div>
 
-      <PositionSizer entry={plan?.entry ?? Math.round(price)} stop={plan?.stopLoss ?? null} />
-
       <p className="text-xs leading-relaxed text-muted-foreground">
         QLS v1 · perhitungan deterministik dari data EOD (Pasardana & Yahoo Finance). QLS adalah skor kualitas kandidat, bukan probabilitas
-        keuntungan, dan belum divalidasi dengan backtest. Bukan rekomendasi jual/beli.
+        keuntungan, dan belum divalidasi dengan backtest. Harga beli, stop loss, target, dan kalkulator lot ada di Rencana Transaksi di atas.
       </p>
     </div>
   );
 }
 
-function Cell({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className={cn("font-semibold tabular-nums", tone)}>{value}</dd>
-      {sub && <dd className={cn("text-xs", tone)}>{sub}</dd>}
-    </div>
-  );
-}

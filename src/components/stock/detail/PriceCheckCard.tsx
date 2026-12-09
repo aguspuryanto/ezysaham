@@ -97,7 +97,7 @@ export function PriceCheckCard({ check, asOf }: { check: PriceCheck; asOf: strin
       )}
 
       <p className="mt-auto border-t pt-3 text-[11px] leading-relaxed text-muted-foreground">
-        Rasio Pasardana per {formatDate(asOf)}. Perkiraan dari data masa lalu, bukan target harga dan bukan rekomendasi jual atau beli.
+        Rasio Pasardana per {formatDate(asOf)}. Perkiraan dari data masa lalu, bukan target harga.
       </p>
     </Card>
   );

@@ -171,7 +171,7 @@ export function DividendSection({
       <footer className="space-y-0.5 text-[11px] leading-relaxed text-muted-foreground">
         {fu.period && <p>Laporan keuangan: {fu.period}.</p>}
         <p>Sumber: {trap.sources.join(" · ")}. Yield dihitung dari dividen 12 bulan terakhir ÷ harga sekarang.</p>
-        <p>Analisis berbasis aturan dari data historis, bukan rekomendasi beli/jual. Kinerja dividen masa lalu tidak menjamin dividen berikutnya.</p>
+        <p>Dividen masa lalu tidak menjamin dividen berikutnya.</p>
       </footer>
     </section>
   );

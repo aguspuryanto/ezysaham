@@ -90,7 +90,7 @@ export function BedahDataCard({ symbol, result, asOf }: { symbol: string; result
           ) : (
             <>Disusun otomatis dari data per {formatDate(asOf)} dengan aturan tetap, bukan oleh analis.</>
           )}{" "}
-          Ini bahan belajar, bukan rekomendasi jual/beli. Istilah lain ada di{" "}
+          Istilah lain ada di{" "}
           <Link href="/glosarium" className="font-medium text-primary hover:underline">glosarium</Link>.
         </p>
         {terms.length > 0 && (

@@ -1,4 +1,4 @@
-import { Ban, Briefcase, LineChart, TrendingDown, TrendingUp } from "lucide-react";
+import { Briefcase, LineChart, TrendingDown, TrendingUp } from "lucide-react";
 import type { EngineResult, EvidenceKind, RiskResult, Statement, StockAnalysis } from "@/lib/stockAnalysis";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -6,8 +6,8 @@ import { TONE_DOT } from "./ui";
 
 /**
  * Isi tab "Skor & Skenario": rincian Stock Analysis Engine untuk pengguna yang ingin mendalami —
- * tabel indikator, 6 kategori risiko, skenario bullish/bearish, invalidasi, kesimpulan investor & trader,
- * serta timestamp dan sumber data. Ringkasannya ada di VerdictCard.
+ * tabel indikator, 6 kategori risiko, skenario bullish/bearish, kesimpulan investor & trader, serta timestamp
+ * dan sumber data. Invalidasi ada di Trading Plan; legenda label Fakta/Indikasi/Hipotesis ada di ringkasan atas.
  */
 
 const KIND_STYLE: Record<EvidenceKind, { label: string; cls: string }> = {
@@ -33,7 +33,7 @@ export function VerdictDetail({ analysis, isLive }: { analysis: StockAnalysis; i
         <RiskDetails risk={R} />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-up">
             <TrendingUp className="size-4" aria-hidden /> Skenario naik (bullish)
@@ -45,16 +45,6 @@ export function VerdictDetail({ analysis, isLive }: { analysis: StockAnalysis; i
             <TrendingDown className="size-4" aria-hidden /> Skenario turun (bearish)
           </h3>
           <Statements items={V.bearish} className="mt-2" />
-        </div>
-        <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Ban className="size-4 text-muted-foreground" aria-hidden /> Kapan skenario batal
-          </h3>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-[13px] leading-relaxed text-foreground/90">
-            {[...V.invalidation.bullish, ...V.invalidation.bearish].map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
         </div>
       </div>
 
@@ -74,9 +64,6 @@ export function VerdictDetail({ analysis, isLive }: { analysis: StockAnalysis; i
       </div>
 
       <footer className="space-y-1 border-t pt-3 text-[11px] leading-relaxed text-muted-foreground">
-        <p className="flex flex-wrap items-center gap-1.5">
-          Label: <Kind kind="fakta" /> angka dari data · <Kind kind="indikasi" /> tafsiran aturan, bisa keliru · <Kind kind="hipotesis" /> skenario bersyarat, belum terjadi.
-        </p>
         <p>
           Harga (EOD) per {formatDate(meta.priceAsOf)}
           {isLive ? " (harga di header: intraday Yahoo, tertunda ±10 mnt)" : ""} · Rasio Pasardana per {formatDate(meta.closeAsOf)} · Laporan keuangan s.d.{" "}
