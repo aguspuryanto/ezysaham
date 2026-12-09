@@ -4,6 +4,7 @@ import { analyzeStock } from "@/lib/stockAnalysis";
 import { fairValues } from "@/lib/valuation";
 import { priceCheck } from "@/lib/priceCheck";
 import { investorProtection } from "@/lib/protection";
+import { earlyWarning } from "@/lib/ews";
 import { detectSuspension } from "@/lib/suspension";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { AskUnavailable, askAi, askContext, consumeQuota, quotaLimit, quotaUsed } from "@/lib/ai/askAi";
@@ -58,12 +59,14 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ symbol: st
   const analysis = analyzeStock({ stock, fundamentals, candles: history1y });
   const price = priceCheck(stock, fairValues(stock, all));
   const protection = investorProtection({ stock, fundamentals, analysis, candles: history1y, suspension: detectSuspension(stock, history1y), price });
+  const eod = stock.lastDate ? history1y.filter((c) => c.time.slice(0, 10) <= stock.lastDate!.slice(0, 10)) : history1y;
+  const ews = earlyWarning({ candles: eod, market: { protection: { critical: protection.counts.CRITICAL, high: protection.counts.HIGH } } });
 
   try {
     const result = await askAi({
       symbol,
       date: stock.lastDate?.slice(0, 10) ?? "-",
-      context: askContext(stock, fundamentals, analysis, price, protection),
+      context: askContext(stock, fundamentals, analysis, price, protection, ews),
       question,
       presetId: preset?.id ?? null,
       history,

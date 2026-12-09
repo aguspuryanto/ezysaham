@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
-import { fetchFundamentals, fetchHistory, fetchIntraday, fetchMonthlyCloses, fetchQuotes, fetchStock, fetchStocks, periodReturns, withQuotes } from "@/lib/api";
+import { fetchFundamentals, fetchHistory, fetchIntraday, fetchMarketIndex, fetchMonthlyCloses, fetchQuotes, fetchStock, fetchStocks, periodReturns, withQuotes } from "@/lib/api";
 import { summarizeTechnicals } from "@/lib/indicators";
 import { capTier, fundamentalScore } from "@/lib/screener";
 import { fairValues } from "@/lib/valuation";
@@ -21,6 +21,7 @@ import { dividendTrap } from "@/lib/dividendTrap";
 import { stockReport } from "@/lib/stockReport";
 import { buildTradingPlan } from "@/lib/tradingPlan";
 import { investorProtection } from "@/lib/protection";
+import { earlyWarning } from "@/lib/ews";
 import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
@@ -44,6 +45,7 @@ import { VerdictSnapshotRecorder } from "@/components/stock/detail/VerdictSnapsh
 import { TradingPlanSection } from "@/components/stock/detail/TradingPlanSection";
 import { QlsPanel } from "@/components/quality/QlsPanel";
 import { ProtectionCenter, ProtectionSideCard } from "@/components/stock/protection/ProtectionCenter";
+import { EarlyWarningCenter } from "@/components/stock/ews/EarlyWarningCenter";
 import { FundamentalSummaryCard, MoreDetails, ProfileCard, StyleFitCards, SummaryCard, TechnicalSideCard } from "@/components/stock/detail/ReportSections";
 import { AccumulationPanel, FundamentalPanel, TechnicalPanel } from "@/components/stock/detail/panels";
 
@@ -63,7 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Halaman detail saham untuk investor pemula (template docs/ANALISA_SAHAM_AI.md), dua kolom:
- * - Kiri: chart di paling atas, lalu satu set tab (Proteksi Investor · Keuangan · Teknikal · Rencana transaksi · Cocok untuk siapa · Dividen · Bisnis · Bedah data).
+ * - Kiri: chart di paling atas, lalu satu set tab (Proteksi Investor · Peringatan Dini · Keuangan · Teknikal · Rencana transaksi · Cocok untuk siapa · Dividen · Bisnis · Bedah data).
  * - Kanan (sidebar): kesimpulan + 4 jawaban singkat + risiko, Proteksi Investor, Murah/Mahal, tren & level penting.
  * Di layar kecil urutannya: chart → sidebar → tab. Tiap informasi tampil sekali; rincian lanjutan dilipat.
  * Backup: backup/stock-detail-2026-12-09/ (sebelumnya 2026-12-06, 2026-12-03).
@@ -73,7 +75,7 @@ export default async function StockDetailPage({ params }: Props) {
   const symbol = raw.toUpperCase();
   if (!/^[A-Z0-9]{2,8}$/.test(symbol)) notFound();
 
-  const [all, history, fundamentals, quotes, monthly, intraday1d, history5y] = await Promise.all([
+  const [all, history, fundamentals, quotes, monthly, intraday1d, history5y, ihsg] = await Promise.all([
     fetchStocks(),
     fetchHistory(symbol, "1y"),
     fetchFundamentals(symbol),
@@ -83,6 +85,8 @@ export default async function StockDetailPage({ params }: Props) {
     fetchIntraday(symbol, "1d").catch(() => null),
     // 5 tahun harian untuk reaksi harga di sekitar ex-date (cek jebakan dividen). Cache 6 jam.
     fetchHistory(symbol, "5y", 21600).catch(() => []),
+    // IHSG untuk komponen kondisi pasar Early Warning System.
+    fetchMarketIndex("^JKSE", "IHSG", "6mo").catch(() => null),
   ]);
   const hasIntraday = Boolean(intraday1d?.points.length);
   const closing = all.find((s) => s.symbol === symbol);
@@ -136,6 +140,19 @@ export default async function StockDetailPage({ params }: Props) {
     aqsScore: aqs.score,
     nextExDate: trap.nextExEstimate,
   });
+  // Early Warning System (docs/EWS.md) — mode EOD: hanya candle s.d. tanggal penutupan Pasardana.
+  const eodCandles = closing.lastDate ? history.filter((c) => c.time.slice(0, 10) <= closing.lastDate!.slice(0, 10)) : history;
+  const peerWeeks = all
+    .filter((x) => x.sector === closing.sector && x.symbol !== closing.symbol && x.value > 0)
+    .map((x) => x.returns.week)
+    .filter((w): w is number => w != null && Number.isFinite(w));
+  const sectorWeek = peerWeeks.length >= 5 ? peerWeeks.reduce((a, w) => a + w, 0) / peerWeeks.length : null;
+  const ews = earlyWarning({
+    candles: eodCandles,
+    market: { ihsg: ihsg?.points ?? null, sectorWeek, sectorName: closing.sector, protection: { critical: protection.counts.CRITICAL, high: protection.counts.HIGH } },
+    // Sesi berjalan: harga Yahoo tertunda ±10 menit, acuan = penutupan sebelumnya.
+    live: isLive ? { price: stock.price, prevClose: stock.price - stock.changeValue, date: new Date().toISOString() } : null,
+  });
   const verdictSnapshot = {
     symbol: stock.symbol,
     price: stock.price,
@@ -180,7 +197,7 @@ export default async function StockDetailPage({ params }: Props) {
         {/* Sidebar kanan */}
         <aside aria-label="Ringkasan" className="grid min-w-0 content-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:grid-cols-1">
           <SummaryCard report={report} verdict={analysis.verdict} price={price} />
-          <ProtectionSideCard result={protection} />
+          <ProtectionSideCard result={protection} ews={ews} />
           <PriceCheckCard check={price} asOf={closing.lastDate} />
           <TechnicalSideCard report={report} price={stock.price} />
         </aside>
@@ -196,6 +213,11 @@ export default async function StockDetailPage({ params }: Props) {
                 content: (
                   <ProtectionCenter result={protection} currentPrice={stock.price} stopLoss={tradingPlan.levels?.stopLoss ?? null} sector={stock.sector} />
                 ),
+              },
+              {
+                key: "peringatan",
+                label: "Peringatan Dini",
+                content: <EarlyWarningCenter ews={ews} symbol={stock.symbol} />,
               },
               {
                 key: "keuangan",

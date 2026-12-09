@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, CircleHelp, ExternalLink, FileSearch, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { CorporateItem, ProtectionPillar, ProtectionResult } from "@/lib/protection";
+import type { EwsResult } from "@/lib/ews";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -53,12 +54,7 @@ export function ProtectionCenter({
         </Card>
       )}
 
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Rincian risiko per pilar</h3>
-        {r.pillars.map((p) => (
-          <PillarDetails key={p.key} p={p} />
-        ))}
-      </div>
+      <PillarChart pillars={r.pillars} />
 
       <CorporateMonitor items={r.corporate} />
 
@@ -181,54 +177,121 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: Prot
   );
 }
 
-function PillarDetails({ p }: { p: ProtectionPillar }) {
-  const tone = p.score == null ? "neutral" : p.score >= 70 ? "good" : p.score >= 45 ? "warn" : "bad";
+const PILLAR_STATUS: Record<"good" | "warn" | "bad" | "neutral", { label: string; Icon: typeof CheckCircle2 }> = {
+  good: { label: "Aman", Icon: CheckCircle2 },
+  warn: { label: "Waspada", Icon: TriangleAlert },
+  bad: { label: "Berisiko", Icon: ShieldAlert },
+  neutral: { label: "Data kurang", Icon: CircleHelp },
+};
+
+const pillarTone = (score: number | null) => (score == null ? "neutral" : score >= 70 ? "good" : score >= 45 ? "warn" : "bad");
+
+/**
+ * Chart risiko per pilar: bar horizontal 0–100 (makin panjang makin aman), garis bantu 45 & 70.
+ * Warna status selalu disertai ikon + label; klik baris membuka tabel indikator (tampilan tabel).
+ */
+function PillarChart({ pillars }: { pillars: ProtectionPillar[] }) {
   return (
-    <details className="group rounded-xl border bg-card shadow-xs">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-        <span className={cn("size-2.5 shrink-0 rounded-full", TONE_DOT[tone])} aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">
-            {p.label} <span className="font-normal text-muted-foreground">· bobot {p.weight}</span>
-          </span>
-          <span className="block text-xs text-muted-foreground">{p.question}</span>
-        </span>
-        <span className="text-right tabular-nums">
-          <span className={cn("block text-sm font-bold", TONE_TEXT[tone])}>{p.score == null ? "N/A" : `${p.score}/100`}</span>
-          <span className="block text-[11px] text-muted-foreground">data {p.coverage}%</span>
-        </span>
-      </summary>
-      <div className="overflow-x-auto border-t">
-        <table className="w-full min-w-[560px] text-xs">
-          <thead className="bg-muted/40 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">Indikator</th>
-              <th className="px-3 py-2 font-medium">Nilai</th>
-              <th className="px-3 py-2 font-medium">Pembanding</th>
-              <th className="px-3 py-2 text-right font-medium">Skor</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {p.indicators.map((i) => (
-              <tr key={i.key} className="align-top">
-                <td className="px-3 py-2">
-                  <span className="font-medium text-foreground">{i.label}</span>
-                  <span className="block text-muted-foreground">{i.explanation}</span>
-                  <span className="block text-[11px] text-muted-foreground/80">
-                    {i.source}
-                    {i.asOf ? ` · ${formatDate(i.asOf)}` : ""}
-                    {i.limitation ? ` · Keterbatasan: ${i.limitation}` : ""}
-                  </span>
-                </td>
-                <td className={cn("px-3 py-2 font-semibold tabular-nums", TONE_TEXT[i.tone])}>{i.value}</td>
-                <td className="px-3 py-2 text-muted-foreground">{i.threshold}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{i.points == null ? (i.status === "NOT_APPLICABLE" ? "—" : "N/A") : `${i.points}/${i.weight}`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <Card className="space-y-3 p-4 sm:p-5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">Chart risiko per pilar</h3>
+          <p className="text-xs text-muted-foreground">Skor 0–100, makin panjang makin aman. Klik baris untuk rincian indikator.</p>
+        </div>
+        <div className="flex gap-3 text-[11px] text-muted-foreground">
+          {(["good", "warn", "bad"] as const).map((t) => {
+            const { label, Icon } = PILLAR_STATUS[t];
+            return (
+              <span key={t} className="inline-flex items-center gap-1">
+                <Icon className={cn("size-3", TONE_TEXT[t])} aria-hidden />
+                {label} {t === "good" ? "≥ 70" : t === "warn" ? "45–69" : "< 45"}
+              </span>
+            );
+          })}
+        </div>
       </div>
-    </details>
+
+      <div className="space-y-1">
+        {pillars.map((p) => {
+          const tone = pillarTone(p.score);
+          const { label, Icon } = PILLAR_STATUS[tone];
+          return (
+            <details key={p.key} className="group rounded-lg">
+              <summary
+                title={`${p.label}: ${p.score == null ? "N/A" : `${p.score}/100`} · bobot ${p.weight} · data ${p.coverage}% lengkap`}
+                className="grid cursor-pointer list-none grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/50 sm:grid-cols-[minmax(0,13rem)_1fr_auto] [&::-webkit-details-marker]:hidden"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-medium">{p.label}</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    bobot {p.weight} · data {p.coverage}%
+                  </span>
+                </span>
+                <span className="relative h-3 rounded-full bg-muted" aria-hidden>
+                  <span className="absolute inset-y-0 left-[45%] w-px bg-border" />
+                  <span className="absolute inset-y-0 left-[70%] w-px bg-border" />
+                  {p.score != null && <span className={cn("absolute inset-y-0.5 left-0 rounded-r-[4px]", TONE_DOT[tone])} style={{ width: `${Math.max(2, p.score)}%` }} />}
+                </span>
+                <span className="flex w-28 items-center justify-end gap-1.5 text-right">
+                  <Icon className={cn("size-3.5 shrink-0", TONE_TEXT[tone])} aria-hidden />
+                  <span className="tabular-nums">
+                    <span className="text-[13px] font-semibold">{p.score == null ? "N/A" : p.score}</span>
+                    <span className="block text-[11px] leading-tight text-muted-foreground">{label}</span>
+                  </span>
+                </span>
+              </summary>
+              <IndicatorTable p={p} />
+            </details>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-[minmax(0,9rem)_1fr_auto] gap-3 px-2 text-[10px] text-muted-foreground tabular-nums sm:grid-cols-[minmax(0,13rem)_1fr_auto]" aria-hidden>
+        <span />
+        <span className="relative h-3">
+          <span className="absolute left-0">0</span>
+          <span className="absolute left-[45%] -translate-x-1/2">45</span>
+          <span className="absolute left-[70%] -translate-x-1/2">70</span>
+          <span className="absolute right-0">100</span>
+        </span>
+        <span className="w-28" />
+      </div>
+    </Card>
+  );
+}
+
+function IndicatorTable({ p }: { p: ProtectionPillar }) {
+  return (
+    <div className="mt-1 mb-2 overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[560px] text-xs">
+        <caption className="px-3 pt-2 text-left text-[11px] text-muted-foreground">{p.question}</caption>
+        <thead className="bg-muted/40 text-left text-muted-foreground">
+          <tr>
+            <th className="px-3 py-2 font-medium">Indikator</th>
+            <th className="px-3 py-2 font-medium">Nilai</th>
+            <th className="px-3 py-2 font-medium">Pembanding</th>
+            <th className="px-3 py-2 text-right font-medium">Skor</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {p.indicators.map((i) => (
+            <tr key={i.key} className="align-top">
+              <td className="px-3 py-2">
+                <span className="font-medium text-foreground">{i.label}</span>
+                <span className="block text-muted-foreground">{i.explanation}</span>
+                <span className="block text-[11px] text-muted-foreground/80">
+                  {i.source}
+                  {i.asOf ? ` · ${formatDate(i.asOf)}` : ""}
+                  {i.limitation ? ` · Keterbatasan: ${i.limitation}` : ""}
+                </span>
+              </td>
+              <td className={cn("px-3 py-2 font-semibold tabular-nums", TONE_TEXT[i.tone])}>{i.value}</td>
+              <td className="px-3 py-2 text-muted-foreground">{i.threshold}</td>
+              <td className="px-3 py-2 text-right tabular-nums">{i.points == null ? (i.status === "NOT_APPLICABLE" ? "—" : "N/A") : `${i.points}/${i.weight}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -238,7 +301,10 @@ const CERTAINTY: Record<CorporateItem["certainty"], { label: string; tone: Prote
   not_checked: { label: "Belum diperiksa", tone: "neutral" },
 };
 
-function CorporateMonitor({ items }: { items: CorporateItem[] }) {
+function CorporateMonitor({ items: all }: { items: CorporateItem[] }) {
+  // Topik yang belum diperiksa tidak ditampilkan (tetap tersedia untuk konteks Tanya AI).
+  const items = all.filter((c) => c.state !== "not_checked");
+  if (!items.length) return null;
   return (
     <Card className="space-y-3 p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
@@ -248,7 +314,7 @@ function CorporateMonitor({ items }: { items: CorporateItem[] }) {
         <InfoTip
           icon
           title="Tingkat kepastian"
-          body="Terverifikasi = dari daftar/pengumuman resmi BEI. Dihitung dari data = indikasi dari harga/laporan, bukan pengumuman resmi. Belum diperiksa = EzySaham belum punya sumber otomatis — buka tautan BEI. UMA bukan bukti pelanggaran; suspensi berarti saham tidak bisa dijual sementara."
+          body="Terverifikasi = dari daftar/pengumuman resmi BEI. Dihitung dari data = indikasi dari harga/laporan, bukan pengumuman resmi. UMA bukan bukti pelanggaran; suspensi berarti saham tidak bisa dijual sementara."
         />
       </div>
       <ul className="divide-y text-xs">
@@ -323,7 +389,8 @@ function Explanation({ r }: { r: ProtectionResult }) {
 }
 
 /** Kartu ringkas di sidebar: jawaban 30 detik — rendah/tinggi, jumlah peringatan, kelengkapan data. */
-export function ProtectionSideCard({ result: r }: { result: ProtectionResult }) {
+export function ProtectionSideCard({ result: r, ews }: { result: ProtectionResult; ews?: EwsResult | null }) {
+  const ewsTone = !ews?.level ? "neutral" : ews.level === "NORMAL" ? "good" : ews.level === "WATCH" ? "warn" : "bad";
   return (
     <Card className="space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
@@ -350,6 +417,14 @@ export function ProtectionSideCard({ result: r }: { result: ProtectionResult }) 
             <li key={t}>{t}</li>
           ))}
         </ul>
+      )}
+      {ews && (
+        <a href="#analisis-peringatan" className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs hover:bg-muted/50">
+          <span className="text-muted-foreground">Peringatan dini (tekanan jual)</span>
+          <span className={cn("font-semibold tabular-nums", TONE_TEXT[ewsTone])}>
+            {ews.score ?? "–"}/100 · {ews.level ?? "Data kurang"}
+          </span>
+        </a>
       )}
     </Card>
   );

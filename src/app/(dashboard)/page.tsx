@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Activity, Flame, Gem, Layers, Rocket, TrendingDown, TrendingUp } from "lucide-react";
 import { MARKET_INDICES, fetchMarketIndex, fetchQuotes, fetchStocks, withQuotes } from "@/lib/api";
 import { BreadthCard, IndexCard, IndexTrendCard, marketRegime } from "@/components/dashboard/MarketStats";
-import { DailyWorkflowCard, DailyWorkflowSkeleton } from "@/components/dashboard/DailyWorkflowCard";
+// import { DailyWorkflowCard, DailyWorkflowSkeleton } from "@/components/dashboard/DailyWorkflowCard";
 import { SCREENERS, fundamentalScore, marketBreadth, sectorPerformance } from "@/lib/screener";
 import { formatCompact, formatDate, formatPercent } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,10 +80,10 @@ export default async function MarketOverviewPage() {
         )}
       </section>
 
-      {/* Alur Kerja Sore (Point 1 & 2 DAILY_WORKFLOW.md) */}
-      <Suspense fallback={<DailyWorkflowSkeleton />}>
+      {/* Kriteria Screening Harian Sebelum Pasar Buka — dinonaktifkan. Aktifkan lagi dengan membuka komentar ini & import-nya. */}
+      {/* <Suspense fallback={<DailyWorkflowSkeleton />}>
         <DailyWorkflowCard stocks={stocks} regime={regime} />
-      </Suspense>
+      </Suspense> */}
 
       {/* Screener ringkas */}
       <section className="space-y-3">

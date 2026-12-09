@@ -12,6 +12,8 @@ export const ASK_PRESETS: AskPreset[] = [
   { id: "pemula", text: (s) => `Hal apa yang perlu dipelajari pemula sebelum melirik ${s}?` },
   { id: "proteksi", text: (s) => `Kenapa skor fundamental ${s} bisa berbeda dengan status risiko Proteksi Investor-nya?` },
   { id: "laba", text: (s) => `Apakah laba ${s} berkelanjutan, dan apakah ada masalah keuangan?` },
+  { id: "melemah", text: (s) => `Mengapa ${s} terindikasi melemah, dan indikator apa yang paling berbahaya?` },
+  { id: "pantau", text: (s) => `Apa yang perlu dipantau pada sesi berikutnya untuk ${s}?` },
   { id: "tesis", text: (s) => `Dalam kondisi apa alasan berinvestasi di ${s} tidak lagi valid?` },
 ];
 
