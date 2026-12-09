@@ -89,7 +89,7 @@ export function FundamentalPanel({
   const eps = stock.peRatio != null && stock.peRatio !== 0 && stock.price > 0 ? stock.price / stock.peRatio : null;
 
   return (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-6 @2xl:grid-cols-2">
       <div className="space-y-6">
         <Group title="Tren pendapatan & laba bersih">
           <FinancialTrendChart points={yearlyPoints} currency={f?.financialCurrency} />
@@ -140,7 +140,7 @@ export function TechnicalPanel({
   const range52 =
     stock.high52 && stock.low52 && stock.high52 > stock.low52 ? ((stock.price - stock.low52) / (stock.high52 - stock.low52)) * 100 : null;
   return (
-    <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-6 @2xl:grid-cols-2">
       <div className="space-y-6">
         {tech ? (
           <>
@@ -212,7 +212,7 @@ function Metric({ label, value }: { label: React.ReactNode; value: string }) {
 // ── C. Akumulasi ─────────────────────────────────────────────────────────
 export function AccumulationPanel({ aqs, flag }: { aqs: AqsResult; flag: PhaseFlag }) {
   return (
-    <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-4 @2xl:grid-cols-2">
       <div className="space-y-4">
         <AqsBox aqs={aqs} defaultOpen />
       </div>

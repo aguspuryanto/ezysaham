@@ -19,8 +19,8 @@ const ZONE = {
 export function PriceCheckCard({ check, asOf }: { check: PriceCheck; asOf: string | null }) {
   const c = check;
   return (
-    <Card className="flex flex-col gap-4 p-4 sm:p-5">
-      <SectionHeading icon={Scale} title="Murah atau Mahal?" description="Harga sekarang dibanding perkiraan nilai wajar perusahaan." />
+    <Card className="flex flex-col gap-4 p-4">
+      <SectionHeading icon={Scale} title="Murah atau Mahal?" />
 
       <div className="flex items-center justify-between gap-3">
         <StatusChip tone={c.tone} className="px-3 py-1 text-base">
@@ -62,26 +62,25 @@ export function PriceCheckCard({ check, asOf }: { check: PriceCheck; asOf: strin
         </div>
       )}
 
-      {c.notes.length > 0 && (
-        <ul className="space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
-          {c.notes.map((n) => (
-            <li key={n} className="flex gap-2">
-              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              {n}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {c.methods.length > 0 && (
+      {(c.methods.length > 0 || c.notes.length > 0) && (
         <details className="group text-xs">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-            Cara menghitung nilai wajar ({c.methods.length} metode)
+            Detail perhitungan
             <span className="transition-transform group-open:rotate-90" aria-hidden>
               ›
             </span>
           </summary>
-          <ul className="mt-2 divide-y rounded-lg border">
+          {c.notes.length > 0 && (
+            <ul className="mt-2 space-y-1.5 leading-relaxed text-muted-foreground">
+              {c.notes.map((n) => (
+                <li key={n} className="flex gap-2">
+                  <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {n}
+                </li>
+              ))}
+            </ul>
+          )}
+          {c.methods.length > 0 && <ul className="mt-2 divide-y rounded-lg border">
             {c.methods.map((m) => (
               <li key={m.method} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span className="min-w-0">
@@ -91,14 +90,12 @@ export function PriceCheckCard({ check, asOf }: { check: PriceCheck; asOf: strin
                 <span className={cn("font-semibold tabular-nums", m.value === c.fair && "text-primary")}>{formatPrice(m.value)}</span>
               </li>
             ))}
-          </ul>
-          <p className="mt-2 leading-relaxed text-muted-foreground">Nilai wajar = nilai tengah (median) dari metode di atas, agar tidak terseret satu metode yang ekstrem.</p>
+          </ul>}
+          {c.methods.length > 1 && <p className="mt-2 leading-relaxed text-muted-foreground">Nilai wajar = median dari metode di atas.</p>}
         </details>
       )}
 
-      <p className="mt-auto border-t pt-3 text-[11px] leading-relaxed text-muted-foreground">
-        Rasio Pasardana per {formatDate(asOf)}. Perkiraan dari data masa lalu, bukan target harga.
-      </p>
+      <p className="mt-auto text-[11px] text-muted-foreground">Rasio Pasardana per {formatDate(asOf)} · bukan target harga.</p>
     </Card>
   );
 }

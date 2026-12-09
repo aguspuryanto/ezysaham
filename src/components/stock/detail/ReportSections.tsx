@@ -12,22 +12,9 @@ import { InfoTip } from "@/components/ui/TermTooltip";
 import { StatusChip, TONE_BORDER, TONE_DOT, TONE_TEXT } from "./ui";
 
 /**
- * Bagian-bagian laporan analisis saham (docs/ANALISA_SAHAM_AI.md) — isi dari lib/stockReport.ts.
- * Komponen server tanpa state: angka disusun di server, di sini hanya ditampilkan.
- * Prinsip: tiap informasi tampil SEKALI; ringkasan di atas hanya berisi jawaban singkat + tautan ke bagiannya.
+ * Kartu-kartu laporan analisis saham (docs/ANALISA_SAHAM_AI.md) — isi dari lib/stockReport.ts.
+ * Komponen server tanpa state. Prinsip: tiap informasi tampil SEKALI, dengan teks sesingkat mungkin.
  */
-
-/** title = label navigasi singkat; question = pertanyaan yang dijawab bagian itu (bahasa investor pemula). */
-export const REPORT_SECTIONS = [
-  { id: "profil", n: 1, title: "Bisnis", question: "Perusahaan ini bisnisnya apa?" },
-  { id: "fundamental", n: 2, title: "Keuangan & Harga Wajar", question: "Keuangannya sehat? Harganya murah atau mahal?" },
-  { id: "teknikal", n: 3, title: "Pergerakan Harga", question: "Harganya sedang naik atau turun? Mudahkah dijual-beli?" },
-  { id: "gaya", n: 4, title: "Cocok untuk Siapa", question: "Cocok untuk gaya investasi yang mana?" },
-  { id: "kesimpulan", n: 5, title: "Kesimpulan & Risiko", question: "Jadi bagaimana, dan apa yang perlu diwaspadai?" },
-  { id: "trading-plan", n: 6, title: "Rencana Transaksi", question: "Kalau mau beli: di harga berapa, kapan keluar?" },
-] as const;
-
-type SectionId = (typeof REPORT_SECTIONS)[number]["id"];
 
 const KIND_LABEL: Record<EvidenceKind, string> = { fakta: "Fakta", indikasi: "Indikasi", hipotesis: "Hipotesis" };
 const KIND_STYLE: Record<EvidenceKind, string> = {
@@ -38,24 +25,6 @@ const KIND_STYLE: Record<EvidenceKind, string> = {
 
 function Kind({ kind }: { kind: EvidenceKind }) {
   return <span className={cn("mt-px shrink-0 rounded px-1.5 py-px text-[10px] font-semibold uppercase", KIND_STYLE[kind])}>{KIND_LABEL[kind]}</span>;
-}
-
-/** Judul bagian bernomor + pertanyaan yang dijawab, dengan anchor untuk navigasi di atas halaman. */
-export function ReportSection({ id, children }: { id: SectionId; children: ReactNode }) {
-  const meta = REPORT_SECTIONS.find((s) => s.id === id)!;
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20 space-y-3 border-t pt-6">
-      <div>
-        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Bagian {meta.n} · {meta.title}
-        </p>
-        <h2 id={`${id}-title`} className="mt-0.5 text-lg font-semibold tracking-tight">
-          {meta.question}
-        </h2>
-      </div>
-      {children}
-    </section>
-  );
 }
 
 /** Label verdict (Stock Analysis Engine) dalam bahasa sehari-hari. */
@@ -71,65 +40,53 @@ const HEALTH_LABEL: Record<Tone, string> = { good: "Sehat", warn: "Cukup", bad: 
 const TREND_LABEL: Record<TrendRead["label"], string> = { Uptrend: "Naik", Downtrend: "Turun", Sideways: "Mendatar", "Data kurang": "Data kurang" };
 
 /**
- * Ringkasan cepat di atas halaman: satu kesimpulan + 4 jawaban singkat (tanpa penjelasan — penjelasannya
- * ada di bagian yang ditautkan), legenda warna & label bukti, lalu navigasi ke 6 bagian.
+ * Kartu kesimpulan di sidebar: verdict + 4 jawaban singkat + risiko utama. Legenda warna & label bukti di InfoTip.
  */
-export function ReportNav({ report, verdict, price }: { report: StockReport; verdict: { verdict: StockClass; tone: Tone }; price: PriceCheck }) {
+export function SummaryCard({ report, verdict, price }: { report: StockReport; verdict: { verdict: StockClass; tone: Tone }; price: PriceCheck }) {
   const best = report.conclusion.best;
-  const tiles: { q: string; a: string; tone: Tone; href: string }[] = [
-    { q: "Keuangan", a: HEALTH_LABEL[report.fundamental.tone], tone: report.fundamental.tone, href: "#fundamental" },
-    { q: "Harga vs nilai wajar", a: price.label, tone: price.tone, href: "#fundamental" },
-    { q: "Tren harga", a: TREND_LABEL[report.technical.daily.label], tone: report.technical.daily.tone, href: "#teknikal" },
-    { q: "Paling cocok untuk", a: best?.label ?? "Belum ada", tone: best?.tone ?? "neutral", href: "#gaya" },
+  const rows: { q: string; a: string; tone: Tone }[] = [
+    { q: "Keuangan", a: HEALTH_LABEL[report.fundamental.tone], tone: report.fundamental.tone },
+    { q: "Harga", a: price.label, tone: price.tone },
+    { q: "Tren harian", a: TREND_LABEL[report.technical.daily.label], tone: report.technical.daily.tone },
+    { q: "Cocok untuk", a: best?.label ?? "Belum ada", tone: best?.tone ?? "neutral" },
   ];
+  const risks = report.conclusion.risks.slice(0, 3);
   return (
-    <Card className="space-y-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Kesimpulan singkat</p>
-          <p className="mt-1 flex flex-wrap items-center gap-2">
-            <StatusChip tone={verdict.tone} className="px-2.5 py-1 text-sm">
-              {VERDICT_PLAIN[verdict.verdict]}
-            </StatusChip>
-            <span className="text-xs text-muted-foreground">({verdict.verdict})</span>
-          </p>
+    <Card className="space-y-4 p-4">
+      <div className="space-y-1.5">
+        <h2 className="flex items-center gap-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Kesimpulan
+          <InfoTip
+            icon
+            title="Cara membaca"
+            body="Hijau = baik, kuning = perlu dicermati, merah = waspada. Label Fakta = angka dari data, Indikasi = tafsiran aturan (bisa keliru), Hipotesis = belum terjadi."
+          />
+        </h2>
+        <StatusChip tone={verdict.tone} className="px-2.5 py-1 text-sm whitespace-normal">
+          {VERDICT_PLAIN[verdict.verdict]}
+        </StatusChip>
+      </div>
+      <dl className="divide-y text-[13px]">
+        {rows.map((r) => (
+          <div key={r.q} className="flex items-center justify-between gap-3 py-2">
+            <dt className="text-muted-foreground">{r.q}</dt>
+            <dd className={cn("flex items-center gap-1.5 text-right font-semibold", TONE_TEXT[r.tone])}>
+              <span className={cn("size-2 rounded-full", TONE_DOT[r.tone])} aria-hidden />
+              {r.a}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {risks.length > 0 && (
+        <div>
+          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Waspadai</h3>
+          <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-foreground/85">
+            {risks.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
         </div>
-        <a href="#kesimpulan" className="text-[13px] font-medium text-primary hover:underline">
-          Lihat alasannya →
-        </a>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <a key={t.q} href={t.href} className={cn("rounded-lg border border-l-4 px-3 py-2.5 transition-colors hover:bg-muted/50", TONE_BORDER[t.tone])}>
-            <span className="block text-xs text-muted-foreground">{t.q}</span>
-            <span className={cn("block text-[15px] font-semibold", TONE_TEXT[t.tone])}>{t.a}</span>
-          </a>
-        ))}
-      </div>
-
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground/80">Cara membaca:</span>
-        <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", TONE_DOT.good)} aria-hidden /> baik</span>
-        <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", TONE_DOT.warn)} aria-hidden /> perlu dicermati</span>
-        <span className="inline-flex items-center gap-1"><span className={cn("size-2 rounded-full", TONE_DOT.bad)} aria-hidden /> waspada</span>
-        <span aria-hidden>·</span>
-        <span className="inline-flex items-center gap-1"><Kind kind="fakta" /> angka dari data</span>
-        <span className="inline-flex items-center gap-1"><Kind kind="indikasi" /> tafsiran aturan, bisa keliru</span>
-        <span className="inline-flex items-center gap-1"><Kind kind="hipotesis" /> belum terjadi</span>
-      </p>
-
-      <nav aria-label="Bagian analisis" className="-mx-1 flex gap-1.5 overflow-x-auto border-t px-1 pt-3 scrollbar-none">
-        {REPORT_SECTIONS.map((s) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/50 hover:bg-muted"
-          >
-            <span className="text-muted-foreground">{s.n}</span> {s.title}
-          </a>
-        ))}
-      </nav>
+      )}
     </Card>
   );
 }
@@ -156,7 +113,7 @@ export function ProfileCard({
   const business = ai?.business ?? p.business;
   const drivers = ai?.drivers.length ? ai.drivers : p.drivers;
   return (
-    <Card className="grid gap-6 p-4 sm:p-5 lg:grid-cols-2">
+    <Card className="grid gap-6 p-4 sm:p-5 @xl:grid-cols-2">
       <div className="space-y-2 text-[13px]">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           Bisnis
@@ -205,15 +162,16 @@ export function ProfileCard({
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground">Tidak ada dividen, lonjakan harga, atau agenda laporan yang terdeteksi dalam 3 bulan terakhir/ke depan.</p>
+          <p className="text-muted-foreground">Tidak ada agenda terdeteksi.</p>
         )}
-        <p className="pt-1 text-xs text-muted-foreground">
-          Sentimen berita & aksi korporasi lain belum tersedia di EzySaham. Cek{" "}
-          <a href="https://www.idx.co.id/id/perusahaan-tercatat/keterbukaan-informasi/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline">
-            keterbukaan informasi {symbol} di BEI <ExternalLink className="size-3" aria-hidden />
-          </a>
-          .
-        </p>
+        <a
+          href="https://www.idx.co.id/id/perusahaan-tercatat/keterbukaan-informasi/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-0.5 pt-1 text-xs font-medium text-primary hover:underline"
+        >
+          Berita & keterbukaan informasi {symbol} di BEI <ExternalLink className="size-3" aria-hidden />
+        </a>
       </div>
     </Card>
   );
@@ -274,27 +232,24 @@ export function FundamentalSummaryCard({ report }: { report: StockReport }) {
 export function TechnicalSideCard({ report, price }: { report: StockReport; price: number }) {
   const t = report.technical;
   return (
-    <Card className="flex flex-col gap-4 p-4 text-[13px] sm:p-5">
+    <Card className="flex flex-col gap-4 p-4 text-[13px]">
       <div className="space-y-2">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Tren</h3>
+        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Tren harga</h3>
         {[
           { label: "Harian", r: t.daily },
           { label: "Mingguan", r: t.weekly },
         ].map(({ label, r }) => (
-          <div key={label} className={cn("rounded-lg border border-l-4 p-2.5", TONE_BORDER[r.tone])}>
-            <p className="flex items-center justify-between gap-2">
-              <span className="font-medium">{label}</span>
-              <span className={cn("text-xs font-semibold", TONE_TEXT[r.tone])}>{r.label}</span>
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{r.text}</p>
-          </div>
+          <p key={label} title={r.text} className={cn("flex items-center justify-between gap-2 rounded-lg border border-l-4 px-2.5 py-2", TONE_BORDER[r.tone])}>
+            <span className="font-medium">{label}</span>
+            <span className={cn("text-xs font-semibold", TONE_TEXT[r.tone])}>{TREND_LABEL[r.label]}</span>
+          </p>
         ))}
       </div>
 
       {t.levels.length > 0 && (
         <div className="space-y-1">
           <h3 className="flex items-center gap-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Support & resistance
+            Level penting
             <InfoTip
               icon
               title="Support & resistance"
@@ -306,7 +261,6 @@ export function TechnicalSideCard({ report, price }: { report: StockReport; pric
               <li key={`${l.label}-${l.value}`} className="flex items-center justify-between gap-2 py-1.5">
                 <span>
                   <span className={l.kind === "resistance" ? "text-up" : "text-down"}>{l.kind === "resistance" ? "R" : "S"}</span> {l.label}
-                  <span className="ml-1 text-[11px] text-muted-foreground">({l.basis})</span>
                 </span>
                 <span className="text-right tabular-nums">
                   <span className="font-semibold">{formatPrice(l.value)}</span>
@@ -321,14 +275,13 @@ export function TechnicalSideCard({ report, price }: { report: StockReport; pric
       )}
 
       <div className="space-y-1">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Likuiditas</h3>
+        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase" title={t.liquidity.text}>Likuiditas</h3>
         <p className="flex items-center justify-between gap-2">
           <span className={cn("font-semibold", TONE_TEXT[t.liquidity.tone])}>{t.liquidity.label}</span>
           {t.liquidity.avgVolumeLots != null && (
             <span className="text-xs text-muted-foreground tabular-nums">±{Math.round(t.liquidity.avgVolumeLots).toLocaleString("id-ID")} lot/hari</span>
           )}
         </p>
-        <p className="text-xs text-muted-foreground">{t.liquidity.text}</p>
       </div>
     </Card>
   );
@@ -337,7 +290,7 @@ export function TechnicalSideCard({ report, price }: { report: StockReport; pric
 // ── 4 ──────────────────────────────────────────────────────────────────
 export function StyleFitCards({ styles }: { styles: StyleFit[] }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 @2xl:grid-cols-3">
       {styles.map((s) => (
         <Card key={s.key} className={cn("space-y-3 border-l-4 p-4 text-[13px] sm:p-5", TONE_BORDER[s.tone])}>
           <div className="flex items-start justify-between gap-2">
@@ -361,30 +314,6 @@ export function StyleFitCards({ styles }: { styles: StyleFit[] }) {
   );
 }
 
-// ── 5 ──────────────────────────────────────────────────────────────────
-export function ConclusionCard({ report }: { report: StockReport }) {
-  const c = report.conclusion;
-  return (
-    <Card className="space-y-5 p-4 sm:p-5">
-      <div className="space-y-1.5">
-        <StatusChip tone={c.best?.tone ?? "neutral"}>{c.headline}</StatusChip>
-        <p className="text-[13px] leading-relaxed">{c.text}</p>
-      </div>
-
-      {c.risks.length > 0 && (
-        <div>
-          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Risiko utama yang perlu diwaspadai</h3>
-          <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] text-foreground/85">
-            {c.risks.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-    </Card>
-  );
-}
 
 /** Rincian untuk yang ingin mendalami — tertutup secara default agar halaman tetap ringkas bagi pemula. */
 export function MoreDetails({ summary, hint, children }: { summary: string; hint?: string; children: ReactNode }) {

@@ -27,13 +27,13 @@ export function VerdictDetail({ analysis, isLive }: { analysis: StockAnalysis; i
         <Statements items={V.reasons} className="mt-2" />
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 @2xl:grid-cols-3">
         <EngineDetails title={`Fundamental · ${F.score ?? "—"}/100`} result={F} />
         <EngineDetails title={`Momentum · ${M.score ?? "—"}/100`} result={M} />
         <RiskDetails risk={R} />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 @xl:grid-cols-2">
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-up">
             <TrendingUp className="size-4" aria-hidden /> Skenario naik (bullish)
@@ -48,7 +48,7 @@ export function VerdictDetail({ analysis, isLive }: { analysis: StockAnalysis; i
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 @xl:grid-cols-2">
         <div className="rounded-lg bg-muted/50 p-3">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
             <Briefcase className="size-4 text-primary" aria-hidden /> Untuk investor (jangka panjang)

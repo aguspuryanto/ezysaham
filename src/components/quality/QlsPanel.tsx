@@ -124,7 +124,7 @@ export function QlsPanel({ result: r }: { result: QlsResult }) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
         {r.breakdown.map((b) => (
           <div key={b.key} className="rounded-lg border p-3">
             <dt className="flex items-center justify-between text-xs text-muted-foreground">
@@ -203,7 +203,7 @@ export function QlsPanel({ result: r }: { result: QlsResult }) {
           ))}
 
           {r.entry.checks.length > 0 && (
-            <div className="grid gap-3 lg:grid-cols-3">
+            <div className="grid gap-3 @2xl:grid-cols-3">
               {r.entry.checks.map((c) => (
                 <div key={c.strategy} className="rounded-lg border p-3">
                   <p className="flex items-center justify-between text-sm font-semibold">

@@ -63,7 +63,7 @@ export function DividendSection({
         {trap.available && <p className="text-xs text-muted-foreground">Kelengkapan data: {trap.confidence}</p>}
       </header>
 
-      <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <div className="grid gap-x-8 gap-y-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
         <div className="space-y-4">
           <dl className="grid grid-cols-3 gap-3 text-sm">
             <Metric label={<TermTooltip term="dividend-yield">Yield</TermTooltip>} value={yieldPct == null ? "—" : `${formatNumber(yieldPct, 2)}%`} />
@@ -141,7 +141,7 @@ export function DividendSection({
       )}
 
       {trap.available && (
-        <div className="grid gap-4 rounded-lg bg-muted/50 p-3 text-[13px] lg:grid-cols-2">
+        <div className="grid gap-4 rounded-lg bg-muted/50 p-3 text-[13px] @xl:grid-cols-2">
           <div>
             <h4 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Strategi untuk pemula</h4>
             <p className="mt-1 font-semibold">{trap.strategy.approach}</p>

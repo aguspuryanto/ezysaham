@@ -13,7 +13,8 @@ export interface AnalysisTab {
  * jadi berpindah tab tidak memicu request baru. Tab aktif ikut disimpan di hash URL
  * (#analisis-dividen) agar bisa dibagikan dan bertahan saat AutoRefresh.
  */
-export function AnalysisTabs({ tabs }: { tabs: AnalysisTab[] }) {
+/** flush = tanpa kartu pembungkus (tab bar rata dengan konten halaman). */
+export function AnalysisTabs({ tabs, flush = false }: { tabs: AnalysisTab[]; flush?: boolean }) {
   const [active, setActive] = useState(tabs[0]?.key);
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -50,7 +51,7 @@ export function AnalysisTabs({ tabs }: { tabs: AnalysisTab[] }) {
 
   return (
     <div ref={rootRef} className="scroll-mt-20">
-      <div className="-mx-4 overflow-x-auto border-b px-4 scrollbar-none sm:-mx-5 sm:px-5">
+      <div className={cn("overflow-x-auto border-b scrollbar-none", !flush && "-mx-4 px-4 sm:-mx-5 sm:px-5")}>
         <div role="tablist" aria-label="Kategori analisis" className="flex w-max gap-1">
           {tabs.map((t, i) => {
             const selected = t.key === active;

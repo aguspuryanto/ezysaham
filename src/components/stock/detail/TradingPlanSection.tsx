@@ -54,7 +54,7 @@ export function TradingPlanSection({ plan, currentPrice }: { plan: TradingPlan; 
 
         {/* Level Entry Zone, Max Entry, SL, TP + Position Sizer */}
         {lv ? (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 @2xl:grid-cols-2">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold">Harga beli, batas rugi &amp; target</h3>

@@ -138,7 +138,7 @@ export function QlsScreener({
                   <tr key={r.symbol} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="px-3 py-2.5 text-muted-foreground tabular-nums">{i + 1}</td>
                     <td className="px-3 py-2.5">
-                      <Link href={`/stock/${r.symbol}#analisis-qls`} className="font-semibold hover:text-primary">{r.symbol}</Link>
+                      <Link href={`/stock/${r.symbol}#analisis-rencana`} className="font-semibold hover:text-primary">{r.symbol}</Link>
                       <p className="max-w-44 truncate text-xs text-muted-foreground">{r.name}</p>
                     </td>
                     <td className="px-3 py-2.5 text-right">
@@ -180,7 +180,7 @@ export function QlsScreener({
           <ul className="divide-y rounded-xl border bg-card md:hidden">
             {list.map((r) => (
               <li key={r.symbol}>
-                <Link href={`/stock/${r.symbol}#analisis-qls`} className="block px-4 py-3">
+                <Link href={`/stock/${r.symbol}#analisis-rencana`} className="block px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold">{r.symbol}</p>

@@ -42,7 +42,7 @@ import { AnalysisTabs } from "@/components/stock/detail/AnalysisTabs";
 import { VerdictSnapshotRecorder } from "@/components/stock/detail/VerdictSnapshotRecorder";
 import { TradingPlanSection } from "@/components/stock/detail/TradingPlanSection";
 import { QlsPanel } from "@/components/quality/QlsPanel";
-import { ConclusionCard, FundamentalSummaryCard, MoreDetails, ProfileCard, ReportNav, ReportSection, StyleFitCards, TechnicalSideCard } from "@/components/stock/detail/ReportSections";
+import { FundamentalSummaryCard, MoreDetails, ProfileCard, StyleFitCards, SummaryCard, TechnicalSideCard } from "@/components/stock/detail/ReportSections";
 import { AccumulationPanel, FundamentalPanel, TechnicalPanel } from "@/components/stock/detail/panels";
 
 // 60 detik agar harga intraday (Yahoo) ikut segar saat AutoRefresh berjalan.
@@ -60,10 +60,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Halaman detail saham untuk investor pemula — mengikuti template laporan docs/ANALISA_SAHAM_AI.md:
- * Header + kesimpulan singkat (4 jawaban) → 1 Bisnis → 2 Keuangan & harga wajar (+ dividen) → 3 Pergerakan harga (+ chart)
- * → 4 Cocok untuk siapa → 5 Kesimpulan & risiko → 6 Rencana transaksi (+ QLS) → Bedah data → satu disclaimer.
- * Tiap judul bagian = pertanyaan yang dijawabnya. Tiap informasi tampil sekali; rincian lanjutan di tab/lipatan.
+ * Halaman detail saham untuk investor pemula (template docs/ANALISA_SAHAM_AI.md), dua kolom:
+ * - Kiri: chart di paling atas, lalu satu set tab (Keuangan · Teknikal · Rencana transaksi · Cocok untuk siapa · Dividen · Bisnis · Bedah data).
+ * - Kanan (sidebar): kesimpulan + 4 jawaban singkat + risiko, Murah/Mahal, tren & level penting.
+ * Di layar kecil urutannya: chart → sidebar → tab. Tiap informasi tampil sekali; rincian lanjutan dilipat.
  * Backup: backup/stock-detail-2026-12-09/ (sebelumnya 2026-12-06, 2026-12-03).
  */
 export default async function StockDetailPage({ params }: Props) {
@@ -138,7 +138,7 @@ export default async function StockDetailPage({ params }: Props) {
   };
 
   return (
-    <div className={cn(inter.className, "stock-detail space-y-10 text-sm")}>
+    <div className={cn(inter.className, "stock-detail space-y-6 text-sm")}>
       <AutoRefresh />
       <VerdictSnapshotRecorder snapshot={verdictSnapshot} />
       <div className="space-y-4">
@@ -146,98 +146,125 @@ export default async function StockDetailPage({ params }: Props) {
           <ArrowLeft className="size-4" /> Kembali ke screener
         </Link>
         <StockHeader stock={stock} tier={tier} suspension={suspension} isLive={isLive} />
-        {/* Kesimpulan singkat + 4 jawaban + navigasi 6 bagian (docs/ANALISA_SAHAM_AI.md) */}
-        <ReportNav report={report} verdict={analysis.verdict} price={price} />
       </div>
 
-      {/* 1. Bisnis & katalis */}
-      <ReportSection id="profil">
-        {/* Ringkasan bisnis oleh AI dari profil Yahoo (klasifikasi BEI bisa tertinggal, mis. FUTR). Versi aturan tampil dulu. */}
-        <Suspense fallback={<ProfileCard report={report} symbol={stock.symbol} yahooIndustry={fundamentals?.profile?.industry} pending={Boolean(fundamentals?.profile?.summary)} />}>
-          <ProfileAsync report={report} stock={closing} fundamentals={fundamentals} />
-        </Suspense>
-      </ReportSection>
+      {/* Dua kolom mulai xl: konten utama (kiri) + sidebar (kanan). Di bawah xl: chart → sidebar → tab. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        {/* Chart — paling atas */}
+        <Card className="min-w-0 p-4 sm:p-5 xl:col-start-1 xl:row-start-1">
+          <StockChartPanel
+            symbol={stock.symbol}
+            initialData={history}
+            initialRange="1y"
+            initialIntraday={hasIntraday ? intraday1d : null}
+            defaultRange={hasIntraday ? "1d" : "1y"}
+            returns={returns}
+            valuationLevels={{ fairMedian: valuation.median }}
+          />
+        </Card>
 
-      {/* 2. Keuangan + harga wajar */}
-      <ReportSection id="fundamental">
-        <Suspense fallback={null}>
-          <PeerNoteAsync stock={closing} fundamentals={fundamentals} />
-        </Suspense>
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="min-w-0 lg:col-span-2">
-            <FundamentalSummaryCard report={report} />
-          </div>
+        {/* Sidebar kanan */}
+        <aside aria-label="Ringkasan" className="grid min-w-0 content-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:grid-cols-1">
+          <SummaryCard report={report} verdict={analysis.verdict} price={price} />
           <PriceCheckCard check={price} asOf={closing.lastDate} />
-        </div>
-        <Card className="p-4 sm:p-5">
-          <AnalysisTabs
-            tabs={[
-              { key: "fundamental", label: "Tren laba & kualitas bisnis", content: <FundamentalPanel stock={stock} fundamentals={fundamentals} signal={signal} score={score} /> },
-              { key: "dividen", label: "Dividen & cek jebakan dividen", content: <DividendSection trap={trap} fundamentals={fundamentals} price={stock.price} symbol={stock.symbol} /> },
-            ]}
-          />
-        </Card>
-      </ReportSection>
-
-      {/* 3. Pergerakan harga & likuiditas */}
-      <ReportSection id="teknikal">
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="min-w-0 space-y-3 p-4 sm:p-5 lg:col-span-2">
-            <p className="text-[13px] text-muted-foreground">Pilih 1T untuk melihat tren setahun. Garis putus-putus = batas murah, nilai wajar, batas mahal.</p>
-            <StockChartPanel
-              symbol={stock.symbol}
-              initialData={history}
-              initialRange="1y"
-              initialIntraday={hasIntraday ? intraday1d : null}
-              defaultRange={hasIntraday ? "1d" : "1y"}
-              returns={returns}
-              valuationLevels={{ fairMedian: valuation.median }}
-            />
-          </Card>
           <TechnicalSideCard report={report} price={stock.price} />
-        </div>
-        <Card className="p-4 sm:p-5">
+        </aside>
+
+        {/* Analisis per topik — @container: grid di dalam tab mengikuti lebar kolom ini, bukan lebar layar. */}
+        <div className="@container min-w-0 xl:col-start-1 xl:row-start-2">
           <AnalysisTabs
+            flush
             tabs={[
-              { key: "teknikal", label: "Indikator teknikal", content: <TechnicalPanel stock={stock} tech={tech} signal={signal} fomo={fomo} /> },
-              { key: "akumulasi", label: "Akumulasi", content: <AccumulationPanel aqs={aqs} flag={flag} /> },
+              {
+                key: "keuangan",
+                label: "Keuangan",
+                content: (
+                  <div className="space-y-4">
+                    <Suspense fallback={null}>
+                      <PeerNoteAsync stock={closing} fundamentals={fundamentals} />
+                    </Suspense>
+                    <FundamentalSummaryCard report={report} />
+                    <MoreDetails summary="Tren laba & kualitas bisnis">
+                      <FundamentalPanel stock={stock} fundamentals={fundamentals} signal={signal} score={score} />
+                    </MoreDetails>
+                  </div>
+                ),
+              },
+              {
+                key: "teknikal",
+                label: "Teknikal",
+                content: (
+                  <div className="space-y-4">
+                    <Card className="p-4 sm:p-5">
+                      <TechnicalPanel stock={stock} tech={tech} signal={signal} fomo={fomo} />
+                    </Card>
+                    <MoreDetails summary="Akumulasi">
+                      <AccumulationPanel aqs={aqs} flag={flag} />
+                    </MoreDetails>
+                  </div>
+                ),
+              },
+              {
+                key: "rencana",
+                label: "Rencana transaksi",
+                content: (
+                  <div className="space-y-4">
+                    <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} />
+                    <MoreDetails summary="Rincian skor QLS">
+                      <QlsPanel result={qls} />
+                    </MoreDetails>
+                  </div>
+                ),
+              },
+              {
+                key: "gaya",
+                label: "Cocok untuk siapa",
+                content: (
+                  <div className="space-y-4">
+                    <StyleFitCards styles={report.styles} />
+                    <MoreDetails summary="Rincian skor, risiko & skenario">
+                      <VerdictDetail analysis={analysis} isLive={isLive} />
+                    </MoreDetails>
+                  </div>
+                ),
+              },
+              {
+                key: "dividen",
+                label: "Dividen",
+                content: (
+                  <Card className="p-4 sm:p-5">
+                    <DividendSection trap={trap} fundamentals={fundamentals} price={stock.price} symbol={stock.symbol} />
+                  </Card>
+                ),
+              },
+              {
+                key: "bisnis",
+                label: "Bisnis",
+                content: (
+                  // Ringkasan bisnis oleh AI dari profil Yahoo (klasifikasi BEI bisa tertinggal, mis. FUTR). Versi aturan tampil dulu.
+                  <Suspense fallback={<ProfileCard report={report} symbol={stock.symbol} yahooIndustry={fundamentals?.profile?.industry} pending={Boolean(fundamentals?.profile?.summary)} />}>
+                    <ProfileAsync report={report} stock={closing} fundamentals={fundamentals} />
+                  </Suspense>
+                ),
+              },
+              {
+                key: "bedah",
+                label: "Bedah data",
+                // Versi aturan (narasi AI dinonaktifkan; lihat lib/bedahAi.ts untuk mengaktifkan lagi)
+                content: <BedahDataCard symbol={stock.symbol} result={{ source: "rules", sections: bedahRules, reason: "AI dinonaktifkan" }} asOf={stock.lastDate} />,
+              },
             ]}
           />
-        </Card>
-      </ReportSection>
-
-      {/* 4. Cocok untuk gaya investasi apa */}
-      <ReportSection id="gaya">
-        <StyleFitCards styles={report.styles} />
-      </ReportSection>
-
-      {/* 5. Kesimpulan & risiko */}
-      <ReportSection id="kesimpulan">
-        <ConclusionCard report={report} />
-        <MoreDetails summary="Rincian skor, risiko & skenario" hint="Skor fundamental, momentum, 6 kategori risiko, skenario naik/turun.">
-          <VerdictDetail analysis={analysis} isLive={isLive} />
-        </MoreDetails>
-      </ReportSection>
-
-      {/* 6. Rencana transaksi (Point 3 docs/DAILY_WORKFLOW.md) */}
-      <ReportSection id="trading-plan">
-        <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} />
-        <MoreDetails summary="Rincian skor QLS" hint="Skor kualitas kandidat dari 4 lapisan: kualitas, likuiditas, anti-FOMO, entry.">
-          <QlsPanel result={qls} />
-        </MoreDetails>
-      </ReportSection>
+        </div>
+      </div>
 
       {/* Tanya AI — tombol melayang di tepi kanan (tengah layar), membuka panel tanya-jawab */}
       <AskAiCard symbol={stock.symbol} />
 
-      {/* Bedah data — versi aturan (narasi AI dinonaktifkan; lihat lib/bedahAi.ts untuk mengaktifkan lagi) */}
-      <BedahDataCard symbol={stock.symbol} result={{ source: "rules", sections: bedahRules, reason: "AI dinonaktifkan" }} asOf={stock.lastDate} />
-
-      {/* Satu-satunya disclaimer halaman — kartu-kartu di atas hanya mencantumkan tanggal & sumber datanya. */}
-      <p className="rounded-lg bg-muted/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-        <span className="font-semibold text-foreground/80">Penting:</span> semua analisis di halaman ini disusun otomatis dari data penutupan
-        {closing.lastDate ? ` ${formatDate(closing.lastDate)}` : ""} (Pasardana &amp; Yahoo Finance) dengan aturan yang sama untuk semua saham, bukan oleh analis.
-        Ini bahan belajar, bukan rekomendasi beli/jual — lakukan riset sendiri dan sesuaikan ukuran posisi serta batas rugi dengan profil risikomu.
+      {/* Satu-satunya disclaimer halaman. */}
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        Disusun otomatis dari data penutupan{closing.lastDate ? ` ${formatDate(closing.lastDate)}` : ""} (Pasardana &amp; Yahoo Finance). Bahan belajar, bukan
+        rekomendasi beli/jual.
       </p>
 
       {/* Deteksi anomali oleh AI bila kredit tersedia; otomatis kembali ke versi aturan bila tidak. */}
