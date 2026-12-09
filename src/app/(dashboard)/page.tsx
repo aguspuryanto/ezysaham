@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Activity, Flame, Gem, Layers, Rocket, TrendingDown, TrendingUp } from "lucide-react";
 import { MARKET_INDICES, fetchMarketIndex, fetchQuotes, fetchStocks, withQuotes } from "@/lib/api";
 import { BreadthCard, IndexCard, IndexTrendCard, marketRegime } from "@/components/dashboard/MarketStats";
+import { DailyWorkflowCard, DailyWorkflowSkeleton } from "@/components/dashboard/DailyWorkflowCard";
 import { SCREENERS, fundamentalScore, marketBreadth, sectorPerformance } from "@/lib/screener";
 import { formatCompact, formatDate, formatPercent } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +36,7 @@ export default async function MarketOverviewPage() {
   // Pasardana = data penutupan sebelumnya; harga ticker ditimpa harga intraday Yahoo.
   const bigCaps = withQuotes(topCaps, await fetchQuotes(topCaps.map((s) => s.symbol)).catch(() => []));
   const capWeighted = sectors.reduce((a, s) => a + s.change * s.marketCap, 0) / (sectors.reduce((a, s) => a + s.marketCap, 0) || 1);
+  const regime = ihsg && ihsg.points.length > 20 ? marketRegime(ihsg, breadth) : "NEUTRAL";
 
   const byKey = Object.fromEntries(SCREENERS.map((s) => [s.key, s.run(stocks)]));
   const cards = ["gainer", "momentum", "fundamental", "accumulation"] as const;
@@ -73,10 +75,15 @@ export default async function MarketOverviewPage() {
         <BreadthCard breadth={breadth} />
         {ihsg && ihsg.points.length > 20 && (
           <div className="col-span-2 md:col-span-4 xl:col-span-2">
-            <IndexTrendCard index={ihsg} regime={marketRegime(ihsg, breadth)} />
+            <IndexTrendCard index={ihsg} regime={regime} />
           </div>
         )}
       </section>
+
+      {/* Alur Kerja Sore (Point 1 & 2 DAILY_WORKFLOW.md) */}
+      <Suspense fallback={<DailyWorkflowSkeleton />}>
+        <DailyWorkflowCard stocks={stocks} regime={regime} />
+      </Suspense>
 
       {/* Screener ringkas */}
       <section className="space-y-3">

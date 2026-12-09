@@ -144,3 +144,25 @@ describe("buildTradingPlan", () => {
     expect(plan.priorityTone).toBe("bad");
   });
 });
+
+describe("buildTradingPlan — beli bertahap & syarat average down", () => {
+  it("membuat 3 tahap beli dan checklist syarat menambah posisi", () => {
+    const closes = Array.from({ length: 240 }, (_, i) => Math.round(700 * 1.0015 ** i));
+    const cs = makeCandles(closes);
+    const s = makeStock({ price: closes.at(-1)!, lastDate: cs.at(-1)!.time });
+    const f = makeFund();
+    const val = fairValues(s, [s]);
+    const analysis = analyzeStock({ stock: s, fundamentals: f, candles: cs, now: NOW });
+    const qls = analyzeQls(s, f, cs, { asOf: s.lastDate, now: NOW });
+    const trap = dividendTrap({ stock: s, fundamentals: f, candles: cs, support: analysis.momentum.snapshot.support });
+    const report = stockReport({ stock: s, fundamentals: f, analysis, price: priceCheck(s, val), valuation: val, trap, candles: cs, suspension: null });
+
+    const plan = buildTradingPlan({ stock: s, analysis, qls, report, suspension: null, candles: cs });
+    expect(plan.stages).toHaveLength(3);
+    expect(plan.stages[0].price).toBe(plan.levels!.recommendedEntry);
+    expect(plan.stages[1].price).toBeGreaterThan(plan.levels!.entryZoneHigh);
+    expect(plan.addChecks.length).toBeGreaterThanOrEqual(6);
+    expect(plan.addChecks.find((c) => c.label.includes("higher low"))?.ok).toBe(true);
+    expect(["good", "warn", "bad"]).toContain(plan.addVerdict.tone);
+  });
+});

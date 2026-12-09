@@ -91,12 +91,28 @@ export function BreadthCard({ breadth }: { breadth: MarketBreadth }) {
 
 export type Regime = "BULLISH" | "BEARISH" | "NEUTRAL";
 
+export const REGIME_GUIDANCE: Record<Regime, { label: string; summary: string }> = {
+  BULLISH: {
+    label: "BULLISH MARKET",
+    summary: "IHSG di atas SMA20 & SMA50 dengan breadth mendukung — setup breakout & pullback cenderung lebih kondusif.",
+  },
+  BEARISH: {
+    label: "BEARISH MARKET",
+    summary: "IHSG di bawah SMA20 & SMA50 — perketat filter risiko, utamakan batas rugi ketat atau tunggu konfirmasi.",
+  },
+  NEUTRAL: {
+    label: "NEUTRAL MARKET",
+    summary: "Pasar cenderung konsolidasi/selektif — fokus pada kandidat paling likuid dengan setup paling rapi.",
+  },
+};
+
 /** Kondisi pasar dari posisi IHSG terhadap SMA20 & SMA50, diperkuat market breadth. */
 export function marketRegime(index: MarketIndex, breadth: MarketBreadth): Regime {
   const closes = index.points.map((p) => p.value);
+  const price = closes.at(-1);
+  if (price == null || closes.length < 20) return "NEUTRAL";
   const sma20 = calcSMA(closes, 20);
   const sma50 = calcSMA(closes, 50);
-  const price = closes.at(-1)!;
   const ratio = breadth.down ? breadth.up / breadth.down : 2;
   if (sma20 && sma50 && price > sma20 && sma20 > sma50 && ratio >= 0.8) return "BULLISH";
   if (sma20 && sma50 && price < sma20 && sma20 < sma50 && ratio <= 1.25) return "BEARISH";
@@ -152,6 +168,7 @@ export function IndexTrendCard({ index, regime, days = 63 }: { index: MarketInde
           <span key={l.i}>{l.text}</span>
         ))}
       </div>
+      <p className="text-[11px] leading-snug text-muted-foreground">{REGIME_GUIDANCE[regime].summary}</p>
     </Card>
   );
 }

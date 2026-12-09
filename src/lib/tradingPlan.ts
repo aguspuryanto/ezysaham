@@ -5,7 +5,7 @@ import { tickSize } from "./entrySignal";
 import type { StockAnalysis, Tone } from "./stockAnalysis";
 import type { StockReport } from "./stockReport";
 import type { Suspension } from "./suspension";
-import type { Stock } from "./types";
+import type { Candle, Stock } from "./types";
 import { formatPrice } from "./format";
 
 /**
@@ -37,6 +37,23 @@ export interface TradingPlanLevels {
   riskRewardTp2: number;
 }
 
+/** Satu tahap pembelian bertahap. Tahap berikutnya hanya dijalankan bila kondisinya terpenuhi. */
+export interface EntryStage {
+  step: number;
+  /** Harga acuan tahap ini (untuk simulasi) */
+  price: number;
+  condition: string;
+  /** Porsi dari total lot rencana (0–1) */
+  share: number;
+}
+
+/** Satu syarat average down / tambah posisi. ok: null = data tidak cukup. */
+export interface AddCheck {
+  label: string;
+  ok: boolean | null;
+  detail: string;
+}
+
 export interface TradingPlan {
   symbol: string;
   priority: PlanPriority;
@@ -53,6 +70,12 @@ export interface TradingPlan {
     support: { s1: number | null; s2: number | null };
   };
   levels: TradingPlanLevels | null;
+  /** Pembelian bertahap (3 tahap); kosong bila level belum bisa dihitung */
+  stages: EntryStage[];
+  /** Syarat menambah posisi (average down) — dicek dari data EOD */
+  addChecks: AddCheck[];
+  /** Ringkasan kelayakan menambah posisi */
+  addVerdict: { tone: Tone; text: string };
   invalidation: string[];
   blockers: string[];
   asOf: string | null;
@@ -65,6 +88,8 @@ export function buildTradingPlan(input: {
   qls: QlsResult;
   report: StockReport;
   suspension: Suspension | null;
+  /** Candle harian (opsional) untuk cek higher low & candle pembalikan */
+  candles?: Candle[];
 }): TradingPlan {
   const { stock, analysis, qls, report, suspension } = input;
   const s = analysis.momentum.snapshot;
@@ -238,6 +263,11 @@ export function buildTradingPlan(input: {
     if (!invalidation.includes(inv)) invalidation.push(inv);
   }
 
+  // 6. Pembelian bertahap & syarat menambah posisi (average down)
+  const stages = levels ? buildStages(levels, r1, r2) : [];
+  const addChecks = buildAddChecks({ analysis, price, candles: input.candles, stopLoss: levels?.stopLoss ?? null });
+  const addVerdict = summarizeAddChecks(addChecks, isHighRisk);
+
   return {
     symbol: stock.symbol,
     priority,
@@ -253,9 +283,148 @@ export function buildTradingPlan(input: {
       support: { s1: s.support, s2: s.support2 },
     },
     levels,
+    stages,
+    addChecks,
+    addVerdict,
     invalidation: invalidation.slice(0, 4),
     blockers,
     asOf: s.asOf ?? stock.lastDate,
+  };
+}
+
+const pct = (v: number) => v.toFixed(1).replace(".", ",");
+
+/**
+ * Pembelian bertahap: jangan habiskan dana sekaligus di satu harga.
+ * Tahap 1 di area beli (bila support bertahan & ada pembalikan), tahap 2 saat konfirmasi
+ * (tembus resistance dengan volume), tahap 3 saat retest berhasil. Bila SL tersentuh, tahap berikutnya batal.
+ */
+function buildStages(lv: TradingPlanLevels, r1: number | null, r2: number | null): EntryStage[] {
+  const zone = `${formatPrice(lv.entryZoneLow)}–${formatPrice(lv.entryZoneHigh)}`;
+  const stage1: EntryStage = {
+    step: 1,
+    price: lv.recommendedEntry,
+    condition: `Harga bertahan di area beli ${zone} dan muncul candle pembalikan (close dekat high, tidak tembus ${formatPrice(lv.stopLoss)}).`,
+    share: 1 / 3,
+  };
+  // Resistance terdekat di atas area beli & di bawah TP2 dipakai sebagai konfirmasi; bila tidak ada, pakai TP1.
+  const confirm = r1 != null && r1 > lv.entryZoneHigh && r1 < lv.tp2 ? r1 : lv.tp1;
+  const confirmLabel = confirm === r1 ? "resistance" : "TP1";
+  const stage2: EntryStage = {
+    step: 2,
+    price: confirm,
+    condition: `Penutupan harian menembus ${formatPrice(confirm)} (${confirmLabel}) dengan volume ≥ 1,5× rata-rata.`,
+    share: 1 / 3,
+  };
+  const next = r2 != null && r2 > confirm ? ` dan menuju ${formatPrice(r2)}` : "";
+  const stage3: EntryStage = {
+    step: 3,
+    price: confirm,
+    condition: `Retest ${formatPrice(confirm)} berhasil: turun menyentuh level itu lalu bertahan di atasnya${next} (membentuk higher low).`,
+    share: 1 / 3,
+  };
+  return [stage1, stage2, stage3];
+}
+
+/** Syarat menambah posisi (average down) — dinilai dari data EOD. */
+function buildAddChecks(args: { analysis: StockAnalysis; price: number; candles?: Candle[]; stopLoss: number | null }): AddCheck[] {
+  const { analysis, price, candles, stopLoss } = args;
+  const s = analysis.momentum.snapshot;
+  const f = analysis.fundamental;
+  const checks: AddCheck[] = [];
+
+  checks.push({
+    label: "Fundamental tidak memburuk",
+    ok: f.score == null ? null : f.tone !== "bad",
+    detail: f.score == null ? "Data laporan keuangan belum tersedia." : `Skor fundamental ${Math.round(f.score)}/100 (${f.label}).`,
+  });
+
+  const sup = s.support;
+  if (sup != null && price > 0) {
+    const dist = ((price - sup) / sup) * 100;
+    checks.push({
+      label: "Harga bertahan di area support",
+      ok: dist >= 0 && dist <= 4,
+      detail:
+        dist < 0
+          ? `Harga sudah di bawah support ${formatPrice(sup)} — support jebol, jangan menambah.`
+          : `Support terdekat ${formatPrice(sup)}, harga ${pct(dist)}% di atasnya${dist > 4 ? " (masih jauh dari support)" : ""}.`,
+    });
+  } else {
+    checks.push({ label: "Harga bertahan di area support", ok: null, detail: "Belum ada pivot support yang jelas." });
+  }
+
+  const last = candles?.at(-1);
+  const prev = candles?.at(-2);
+  if (last && prev) {
+    const range = last.high - last.low;
+    const body = Math.abs(last.close - last.open);
+    const lowerWick = Math.min(last.open, last.close) - last.low;
+    const hammer = range > 0 && lowerWick >= 2 * body && (last.close - last.low) / range >= 0.6;
+    const engulf = last.close > last.open && prev.close < prev.open && last.close >= prev.open && last.open <= prev.close;
+    checks.push({
+      label: "Muncul candle pembalikan naik",
+      ok: hammer || engulf,
+      detail: hammer ? "Candle terakhir berekor bawah panjang (pola palu)." : engulf ? "Candle terakhir menelan candle merah sebelumnya (bullish engulfing)." : "Belum ada pola pembalikan pada candle terakhir.",
+    });
+  } else {
+    checks.push({
+      label: "Muncul candle pembalikan naik",
+      ok: s.closePos == null ? null : s.closePos >= 0.6 && (s.ret1d ?? 0) >= 0,
+      detail: s.closePos == null ? "Data candle belum cukup." : `Posisi penutupan ${Math.round(s.closePos * 100)}% dari rentang harian.`,
+    });
+  }
+
+  checks.push({
+    label: "Volume pembelian meningkat",
+    ok: s.rvol == null ? null : s.rvol >= 1.2 && (s.ret1d ?? 0) > 0,
+    detail: s.rvol == null ? "Data volume belum cukup." : `Volume ${pct(s.rvol)}× rata-rata 20 hari${(s.ret1d ?? 0) > 0 ? " pada hari naik" : (s.ret1d ?? 0) < 0 ? " pada hari turun" : ""}.`,
+  });
+
+  checks.push({
+    label: "RSI mulai berbalik naik",
+    ok: s.rsi == null || s.rsiPrev == null ? null : s.rsi > s.rsiPrev,
+    detail: s.rsi == null ? "Data RSI belum cukup." : `RSI ${Math.round(s.rsi)}${s.rsiPrev != null ? ` (5 hari lalu ${Math.round(s.rsiPrev)})` : ""}.`,
+  });
+
+  if (candles && candles.length >= 20) {
+    const lowA = Math.min(...candles.slice(-20, -10).map((c) => c.low));
+    const lowB = Math.min(...candles.slice(-10).map((c) => c.low));
+    checks.push({
+      label: "Mulai membentuk higher low",
+      ok: lowB > lowA,
+      detail: `Low 10 hari terakhir ${formatPrice(lowB)} vs 10 hari sebelumnya ${formatPrice(lowA)}.`,
+    });
+  } else {
+    checks.push({ label: "Mulai membentuk higher low", ok: null, detail: "Data candle belum cukup." });
+  }
+
+  if (stopLoss != null && price > 0 && price <= stopLoss) {
+    checks.unshift({ label: "Di atas batas rugi rencana", ok: false, detail: `Harga sudah di/bawah stop loss ${formatPrice(stopLoss)} — rencana batal.` });
+  }
+  return checks;
+}
+
+function summarizeAddChecks(checks: AddCheck[], highRisk: boolean): { tone: Tone; text: string } {
+  const known = checks.filter((c) => c.ok != null);
+  const passed = known.filter((c) => c.ok).length;
+  const failed = (prefix: string) => checks.some((c) => c.label.startsWith(prefix) && c.ok === false);
+  const supportBroken = checks.some((c) => c.label.startsWith("Harga bertahan") && c.ok === false && c.detail.includes("jebol"));
+  if (highRisk || failed("Di atas batas") || supportBroken) {
+    return { tone: "bad", text: "Jangan menambah posisi: risiko tinggi atau support/stop loss sudah jebol." };
+  }
+  if (failed("Fundamental")) {
+    return { tone: "bad", text: "Fundamental memburuk — menambah posisi hanya memperbesar risiko." };
+  }
+  if (known.length && passed >= Math.max(4, known.length - 1)) {
+    return { tone: "good", text: `${passed} dari ${known.length} syarat terpenuhi — menambah bertahap (tahap 1 dulu) masih masuk akal.` };
+  }
+  return {
+    tone: "warn",
+    text:
+      passed >= 2
+        ? `Baru ${passed} dari ${known.length} syarat terpenuhi — siapkan rencana, tapi tunggu konfirmasi sebelum menambah.`
+        : `Baru ${passed} dari ${known.length} syarat terpenuhi — belum ada tanda pembeli menguasai pasar. Tahan dulu dana tambahan.`,
   };
 }
 

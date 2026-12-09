@@ -1,11 +1,11 @@
-import { AlertTriangle, Ban, CheckCircle2, ShieldAlert } from "lucide-react";
-import type { TradingPlan } from "@/lib/tradingPlan";
+import { AlertTriangle, Ban, CheckCircle2, CircleHelp, Layers, ShieldAlert, XCircle } from "lucide-react";
+import type { AddCheck, TradingPlan } from "@/lib/tradingPlan";
 import { formatDate, formatNumber, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/TermTooltip";
 import { PositionSizer } from "@/components/quality/PositionSizer";
-import { StatusChip, TONE_BORDER } from "./ui";
+import { StatusChip, TONE_BORDER, TONE_SOFT } from "./ui";
 
 /**
  * Section 6: Trading Plan (Point 3 docs/DAILY_WORKFLOW.md: MALAM — Trading Plan).
@@ -93,6 +93,28 @@ export function TradingPlanSection({ plan, currentPrice }: { plan: TradingPlan; 
                 />
               </dl>
 
+              {plan.stages.length > 0 && (
+                <div className="space-y-1.5">
+                  <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    <Layers className="size-3.5" aria-hidden /> Beli bertahap
+                  </h4>
+                  <ol className="space-y-1.5">
+                    {plan.stages.map((st) => (
+                      <li key={st.step} className="flex gap-2.5 rounded-lg border px-3 py-2 text-xs leading-relaxed">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">{st.step}</span>
+                        <span className="min-w-0">
+                          <span className="font-semibold text-foreground">
+                            {Math.round(st.share * 100)}% dana · acuan {formatPrice(st.price)}
+                          </span>
+                          <span className="block text-muted-foreground">{st.condition}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-xs text-muted-foreground">Bila stop loss tersentuh, tahap berikutnya dibatalkan. Ini skema simulasi, bukan instruksi order otomatis.</p>
+                </div>
+              )}
+
               {plan.invalidation.length > 0 && (
                 <div className="space-y-1.5">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -121,7 +143,15 @@ export function TradingPlanSection({ plan, currentPrice }: { plan: TradingPlan; 
             </div>
 
             <div className="space-y-3">
-              <PositionSizer entry={lv.recommendedEntry} stop={lv.stopLoss} />
+              <PositionSizer
+                symbol={plan.symbol}
+                entry={lv.recommendedEntry}
+                stop={lv.stopLoss}
+                target={lv.tp1}
+                currentPrice={currentPrice}
+                stages={plan.stages.map((st) => ({ step: st.step, price: st.price }))}
+              />
+              <AddChecklist checks={plan.addChecks} verdict={plan.addVerdict} />
               <div className="rounded-xl border bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
                 <p className="font-semibold text-foreground">Sebelum market buka (09:00 WIB)</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
@@ -144,6 +174,40 @@ export function TradingPlanSection({ plan, currentPrice }: { plan: TradingPlan; 
           Simulasi berdasarkan data penutupan per {formatDate(plan.asOf)}.
         </p>
       </Card>
+    </div>
+  );
+}
+
+/** Syarat menambah posisi (average down) — dari data penutupan. */
+function AddChecklist({ checks, verdict }: { checks: AddCheck[]; verdict: TradingPlan["addVerdict"] }) {
+  return (
+    <div className="space-y-2 rounded-xl border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Syarat menambah posisi (average down)</p>
+        <InfoTip
+          icon
+          title="Kenapa perlu syarat?"
+          body="Membeli lebih murah menurunkan harga rata-rata, tetapi belum tentu tepat waktu: harga bisa terus turun. Tambah posisi hanya bila fundamental tidak memburuk, support bertahan, dan ada tanda pembeli mulai masuk."
+        />
+      </div>
+      <p className={cn("rounded-lg px-2.5 py-1.5 text-xs", TONE_SOFT[verdict.tone])}>{verdict.text}</p>
+      <ul className="space-y-1.5 text-xs">
+        {checks.map((c) => (
+          <li key={c.label} className="flex gap-2">
+            {c.ok === true ? (
+              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-up" aria-label="Terpenuhi" />
+            ) : c.ok === false ? (
+              <XCircle className="mt-0.5 size-3.5 shrink-0 text-down" aria-label="Belum terpenuhi" />
+            ) : (
+              <CircleHelp className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-label="Data tidak cukup" />
+            )}
+            <span className="min-w-0">
+              <span className="font-medium text-foreground">{c.label}</span>
+              <span className="block text-muted-foreground">{c.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

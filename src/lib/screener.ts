@@ -1,6 +1,14 @@
 import type { Stock } from "./types";
 
-export type ScreenerKey = "gainer" | "loser" | "momentum" | "fundamental" | "accumulation" | "active";
+export type ScreenerKey =
+  | "gainer"
+  | "loser"
+  | "momentum"
+  | "fundamental"
+  | "accumulation"
+  | "breakout"
+  | "pullback"
+  | "active";
 
 export interface ScreenerDef {
   key: ScreenerKey;
@@ -94,6 +102,57 @@ export const SCREENERS: ScreenerDef[] = [
             closePosition(s) >= 0.7,
         )
         .map((s) => ({ s, score: closePosition(s) * Math.log10(s.value) }))
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.s),
+  },
+  {
+    key: "breakout",
+    title: "Breakout Scanner",
+    short: "Breakout",
+    description:
+      "Saham likuid (nilai ≥ Rp2 M) yang menguat ≥ 1,5% hari ini, ditutup di area atas rentang harian, dan mendekati atau menembus tertinggi 52 minggu.",
+    run: (stocks) =>
+      stocks
+        .filter(
+          (s) =>
+            liquid(s, 2_000_000_000) &&
+            s.change >= 1.5 &&
+            closePosition(s) >= 0.65 &&
+            (s.returns.week ?? 0) > 0 &&
+            (s.high52 == null || s.high52 <= 0 || s.price >= s.high52 * 0.9),
+        )
+        .map((s) => ({
+          s,
+          score: closePosition(s) * 20 + s.change + (s.high52 && s.high52 > 0 ? (s.price / s.high52) * 10 : 0),
+        }))
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.s),
+  },
+  {
+    key: "pullback",
+    title: "Pullback Scanner",
+    short: "Pullback",
+    description:
+      "Saham ber-tren naik 1–3 bulan yang mengalami koreksi sehat sepekan (−10% s/d +1%) dan mulai bertahan di separuh atas rentang harian.",
+    run: (stocks) =>
+      stocks
+        .filter(
+          (s) =>
+            liquid(s, 1_000_000_000) &&
+            ((s.returns.threeMonth ?? 0) > 3 || (s.returns.month ?? 0) > 2) &&
+            s.returns.week != null &&
+            s.returns.week >= -10 &&
+            s.returns.week <= 1 &&
+            s.change >= -3 &&
+            closePosition(s) >= 0.45,
+        )
+        .map((s) => ({
+          s,
+          score:
+            closePosition(s) * 15 +
+            Math.min(Math.max(s.returns.threeMonth ?? s.returns.month ?? 0, 0), 40) * 0.4 -
+            Math.abs((s.returns.week ?? 0) + 2),
+        }))
         .sort((a, b) => b.score - a.score)
         .map((x) => x.s),
   },

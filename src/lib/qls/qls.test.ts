@@ -10,7 +10,7 @@ import { antiFomo, fomoLayerScore, fomoRiskScore, fomoStatus } from "./antiFomo"
 import { entryFinder, stopLoss, targets } from "./entry";
 import { analyzeQls, qlsCategory } from "./index";
 import type { TechnicalSnapshot } from "./types";
-import { positionSize } from "./sizing";
+import { averageDown, positionSize, splitStages } from "./sizing";
 
 // ── Fixture TEST ──────────────────────────────────────────────────────────
 const NOW = new Date("2026-11-30T00:00:00Z");
@@ -356,5 +356,30 @@ describe("Position sizing", () => {
   it("stop ≥ entry atau modal 0 → null", () => {
     expect(positionSize(1_000_000, 2, 500, 500)).toBeNull();
     expect(positionSize(0, 2, 500, 470)).toBeNull();
+  });
+});
+
+describe("Average down", () => {
+  it("contoh PSAB: 26 lot avg 406 + 10 lot di 396 → avg 403,22; naik ke 432 vs turun ke 360", () => {
+    const r = averageDown({ heldLots: 26, heldAvg: 406, addLots: 10, addPrice: 396, upPrice: 432, downPrice: 360 })!;
+    expect(r.totalLots).toBe(36);
+    expect(r.totalCost).toBe(1_451_600);
+    expect(r.newAvg).toBeCloseTo(403.22, 2);
+    expect(r.up.with).toBe(103_600);
+    expect(r.down.with).toBe(-155_600);
+    expect(r.down.without).toBe(-119_600);
+    expect(r.extraLoss).toBe(-36_000);
+  });
+
+  it("fee beli menaikkan avg baru", () => {
+    const r = averageDown({ heldLots: 26, heldAvg: 406, addLots: 10, addPrice: 396, upPrice: 432, downPrice: 360, buyFee: 0.0015, sellFee: 0.0025 })!;
+    expect(r.newAvg).toBeGreaterThan(403.22);
+    expect(r.breakEven).toBeGreaterThan(r.newAvg);
+  });
+
+  it("splitStages membagi lot rata, sisa ke tahap awal", () => {
+    expect(splitStages(10)).toEqual([4, 3, 3]);
+    expect(splitStages(2)).toEqual([1, 1, 0]);
+    expect(splitStages(0)).toEqual([0, 0, 0]);
   });
 });

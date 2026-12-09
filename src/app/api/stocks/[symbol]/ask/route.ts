@@ -3,6 +3,8 @@ import { fetchFundamentals, fetchHistory, fetchStocks } from "@/lib/api";
 import { analyzeStock } from "@/lib/stockAnalysis";
 import { fairValues } from "@/lib/valuation";
 import { priceCheck } from "@/lib/priceCheck";
+import { investorProtection } from "@/lib/protection";
+import { detectSuspension } from "@/lib/suspension";
 import { getSupabaseServer } from "@/lib/supabase/server";
 import { AskUnavailable, askAi, askContext, consumeQuota, quotaLimit, quotaUsed } from "@/lib/ai/askAi";
 import { HISTORY_MAX, QUESTION_MAX, findPreset } from "@/lib/ai/askPresets";
@@ -55,12 +57,13 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ symbol: st
   if (!stock) return NextResponse.json({ error: "Saham tidak ditemukan" }, { status: 404 });
   const analysis = analyzeStock({ stock, fundamentals, candles: history1y });
   const price = priceCheck(stock, fairValues(stock, all));
+  const protection = investorProtection({ stock, fundamentals, analysis, candles: history1y, suspension: detectSuspension(stock, history1y), price });
 
   try {
     const result = await askAi({
       symbol,
       date: stock.lastDate?.slice(0, 10) ?? "-",
-      context: askContext(stock, fundamentals, analysis, price),
+      context: askContext(stock, fundamentals, analysis, price, protection),
       question,
       presetId: preset?.id ?? null,
       history,

@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import type { Fundamentals, Stock } from "../types";
 import type { StockAnalysis } from "../stockAnalysis";
 import type { PriceCheck } from "../priceCheck";
+import type { ProtectionResult } from "../protection";
 import { isFinancial } from "../entrySignal";
 import {
   TOKENKODING_MODEL,
@@ -22,7 +23,7 @@ import { ASK_LIMITS } from "./askPresets";
  * volume besar ≠ bukti akumulasi. Jawaban yang melanggar diganti pesan aman.
  */
 
-const PROMPT_VERSION = "ask-v2";
+const PROMPT_VERSION = "ask-v3";
 /** Sisa kredit minimum untuk memanggil AI (1 jawaban ≈ 1–2 kredit). */
 const MIN_CREDITS = 25;
 
@@ -33,6 +34,10 @@ ATURAN WAJIB:
 - Jangan menyimpulkan kenaikan harga sebagai perbaikan fundamental. Jangan menyimpulkan volume besar sebagai bukti akumulasi/"bandar masuk".
 - Bedakan fakta (angka dari data) dan tafsiran. Untuk tafsiran gunakan kata "mengindikasikan", "bisa berarti".
 - Untuk bank/lembaga keuangan (sektor_keuangan: true), DER dan current ratio tidak relevan.
+- "proteksi_investor" adalah hasil hitung Investor Protection System EzySaham. JANGAN mengubah skor/status/peringatannya; jelaskan saja. Peringatan KRITIS mengalahkan skor.
+- Informasi korporasi berstatus "belum diperiksa" artinya EzySaham belum punya datanya: katakan belum diperiksa dan sarankan mengecek keterbukaan informasi BEI. Jangan menganggapnya aman, jangan mengarang berita, jangan menyebut rumor sebagai fakta. UMA bukan bukti pelanggaran.
+- Jangan memberi probabilitas untung, jangan menyebut saham aman/bebas risiko, jangan menyarankan average down hanya karena harga lebih rendah dari harga beli.
+- Untuk pertanyaan risiko/proteksi, susun jawaban: kesimpulan singkat → fakta → risiko utama → hal yang perlu dipantau; sebut tanggal data bila relevan.
 - Bila pertanyaan tidak berkaitan dengan saham ini atau edukasi investasi, tolak dengan sopan (off_topic: true).
 - Bahasa Indonesia sederhana, tanpa jargon; bila memakai istilah, jelaskan singkat. Angka gaya Indonesia (koma desimal).
 - Jawaban singkat: maksimal 120 kata, boleh 2–4 poin.
@@ -47,7 +52,7 @@ OUTPUT: HANYA JSON valid:
 const round = (v: number | null | undefined, d = 1) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
 
 /** Ringkasan data untuk AI — semuanya hasil analisis EzySaham yang juga tampil di halaman. */
-export function askContext(stock: Stock, f: Fundamentals | null, a: StockAnalysis, price: PriceCheck) {
+export function askContext(stock: Stock, f: Fundamentals | null, a: StockAnalysis, price: PriceCheck, protection?: ProtectionResult | null) {
   const s = a.momentum.snapshot;
   const r = stock.returns;
   return {
@@ -100,6 +105,20 @@ export function askContext(stock: Stock, f: Fundamentals | null, a: StockAnalysi
       atr_pct: round(s.atrPct),
     },
     risiko_per_kategori: Object.fromEntries(a.risk.items.map((i) => [i.label, { skor: i.score, level: i.level }])),
+    proteksi_investor: protection
+      ? {
+          skor: protection.score,
+          status: protection.statusLabel,
+          kelengkapan_data_pct: protection.completeness,
+          skor_pilar: Object.fromEntries(protection.pillars.map((p) => [p.label, { skor: p.score, kelengkapan_pct: p.coverage }])),
+          peringatan: protection.alerts.map((x) => ({ level: x.level, judul: x.title, penyebab: x.cause, dampak: x.impact, kepastian: x.certainty })),
+          risiko_terbesar: protection.topRisks,
+          informasi_korporasi: protection.corporate.map((c) => ({ topik: c.label, status: c.state === "not_checked" ? "belum diperiksa" : c.state === "detected" ? "terdeteksi" : "tidak terdeteksi", keterangan: c.detail })),
+          data_bertentangan: protection.conflicts,
+          data_tidak_tersedia: protection.dataGaps,
+          perbedaan_skor: protection.consistency,
+        }
+      : null,
     beta: round(stock.beta, 2),
     free_float_pct: round(stock.freeFloat),
     kapitalisasi_rp: stock.marketCap,

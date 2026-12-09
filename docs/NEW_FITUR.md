@@ -313,3 +313,13 @@ Acceptance criteria:
 5. **Selalu review output** karena prompt tidak menjamin kepatuhan regulasi dan akurasi finansial.
 
 Prioritas implementasi untuk pemula: **Modul Edukasi → Beginner Mode → Paper Trading → Profil Risiko → Visualisasi Fundamental → Notifikasi → Komunitas**.
+
+---
+### Pembaruan detail saham (Des 2026)
+- Stock Analysis Engine: skor Fundamental, Momentum, dan Risiko yang terpisah, verdict, skenario, dan kartu "Murah atau Mahal?"
+- Tanya AI: tombol melayang di kanan layar, jawaban hanya dari data EzySaham, dengan kuota harian. Bedah Data memakai versi aturan (narasi AI dimatikan).
+- Anti-Dividen Trap di tab Dividen: DPR/yield, laba 3 tahun, arus kas, riwayat ex-date (Rp per lembar, reaksi harga, waktu pulih), dan Kalkulator Dividen.
+- Halaman detail dirombak mengikuti docs/ANALISA_SAHAM_AI.md: 1 Profil & Katalis, 2 Fundamental, 3 Teknikal & Likuiditas, 4 Kecocokan Gaya Investasi (Scalping/Swing/Jangka Panjang), 5 Kesimpulan & Strategi.
+- Profil bisnis diringkas AI dari Yahoo Finance (cache 30 hari), dengan tanda bila bisnis terkini berbeda dari klasifikasi BEI (mis. FUTR).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
