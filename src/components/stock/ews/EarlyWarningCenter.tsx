@@ -8,6 +8,8 @@ import { InfoTip } from "@/components/ui/TermTooltip";
 import { MoreDetails } from "@/components/stock/detail/ReportSections";
 import { StatusChip, TONE_DOT, TONE_TEXT } from "@/components/stock/detail/ui";
 import { ExitGuidance } from "./ExitGuidance";
+import { MarketRegimeCard } from "./MarketRegimeCard";
+import type { MarketRegimeResult } from "@/lib/ews/marketRegime";
 
 type Tone = "good" | "warn" | "bad" | "neutral";
 
@@ -18,7 +20,7 @@ const LEVEL_ID: Record<EwsLevel, string> = { NORMAL: "Normal", WATCH: "Waspada",
  * Early Warning Center (docs/EWS.md): Downside Risk Score, peringatan, tekanan jual, support,
  * ARB/ARA, penjelasan, dan keterbatasan. Mode EOD — jujur bahwa ini bukan pemantauan real-time.
  */
-export function EarlyWarningCenter({ ews: e, symbol }: { ews: EwsResult; symbol: string }) {
+export function EarlyWarningCenter({ ews: e, symbol, market }: { ews: EwsResult; symbol: string; market?: MarketRegimeResult | null }) {
   const tone: Tone = e.level ? EWS_TONE[e.level] : "neutral";
   const comp = (k: string) => e.components.find((c) => c.key === k)!;
 
@@ -66,6 +68,9 @@ export function EarlyWarningCenter({ ews: e, symbol }: { ews: EwsResult; symbol:
         )}
         <ExitGuidance symbol={symbol} exit={e.exit} guidance={e.guidance} />
       </Card>
+
+      {/* Kondisi pasar: risiko saham dibaca bersama ketidakpastian IHSG */}
+      {market !== undefined && <MarketRegimeCard result={market} />}
 
       {/* Riwayat & peringatan */}
       <Card className="space-y-3 p-4 sm:p-5">

@@ -275,6 +275,92 @@ Sistem perlu membedakan peringatan untuk investor yang sudah memegang saham deng
 
 Saya menyarankan EWS menjadi modul inti EzySaham dengan tiga fungsi: **Early Warning sebelum penurunan, ARB/ARA Risk Detector, dan Early Exit Warning untuk posisi yang sudah dimiliki.**
 
+## **6. Lapisan pasar: Market Uncertainty Regime**
+
+Downside Risk Score menilai **satu saham**. Saat IHSG sedang tidak pasti, risiko terbesar justru datang dari **pasar secara keseluruhan**: saham yang teknikalnya bagus pun bisa ikut turun. Karena itu EWS perlu lapisan kedua di atas skor per saham, yaitu **Market Uncertainty Regime**. Lapisan ini menjawab tiga pertanyaan pengguna:
+
+1. Pasar sedang di kondisi apa: panik, menyamping, atau pulih?
+2. Berapa porsi saham yang wajar untuk kondisi itu, dan berapa yang sebaiknya tetap kas?
+3. Saham dan sektor seperti apa yang relatif lebih tahan?
+
+### **A. Pemetaan strategi ke komponen EWS**
+
+| Strategi saat pasar tidak pasti | Sinyal EWS | Data / kode yang ada | Status |
+| --- | --- | --- | --- |
+| Tren IHSG: bertahan di bawah MA200, lebih agresif di atasnya | IHSG terhadap SMA20/50/200 | `fetchMarketIndex("^JKSE")`; `marketRegime()` di `MarketStats.tsx` baru memakai SMA20/50 | Sebagian (tambah SMA200) |
+| Kelebaran pasar (banyak saham turun bersamaan) | Rasio naik/turun (breadth) | `MarketBreadth` di screener | Ada |
+| Rupiah melemah → tekanan jual meluas, eksportir diuntungkan | USD/IDR 5 & 20 hari | `IDR=X` di `lib/api.ts` | Data ada, belum dipakai EWS |
+| Asing keluar → tekanan belum selesai | Net foreign buy/sell 1/5/20 hari | Belum ada (lihat `aqs.ts`: foreign flow tidak tersedia) | Belum ada, komponen nonaktif |
+| Yield SBN 10 tahun naik → dana keluar dari aset rupiah | Perubahan yield 20 hari | Belum ada sumber | Belum ada, komponen nonaktif |
+| Volatilitas pasar tinggi → perkecil posisi | ATR/IHSG, jumlah hari IHSG ±2% dalam 20 hari | Bisa dihitung dari `^JKSE` | Bisa dibuat |
+| Rotasi sektor | Return sektor 1 minggu & 1 bulan vs IHSG | `sectorWeek` dari Pasardana | Sebagian (baru 1 minggu) |
+| Saham defensif dan berkualitas | DER, dividend yield, ROE, likuiditas, payout | Fundamental (Pasardana/Yahoo), `anomaly.ts`, `bedahData.ts` | Ada, belum digabung jadi filter |
+| Hindari gorengan, saham UMA/suspensi/Papan Pemantauan Khusus | Peringatan Investor Protection | `lib/protection` | Ada |
+| Beli bertahap dan average down hanya pada fundamental sehat | Panduan beli bertahap | Fitur beli bertahap & average down (Proteksi Investor) | Ada, belum dikaitkan ke regime |
+| Ukuran posisi dan cut loss | Risiko per transaksi 1–2% modal | `tradingPlan.ts` | Ada, belum dikaitkan ke regime |
+
+### **B. Market Uncertainty Score (0–100)**
+
+Skor ini mengukur **ketidakpastian pasar**, bukan probabilitas IHSG turun. Bobot awal:
+
+| Komponen | Bobot | Sinyal | Data |
+| --- | --- | --- | --- |
+| Tren IHSG | 30 | Di bawah SMA20 (8), SMA20 < SMA50 (8), di bawah SMA200 (10), turun ≥ 5% dari puncak 20 hari (4) | `^JKSE` |
+| Breadth | 20 | Rasio naik/turun < 0,8 (10), mayoritas saham di bawah SMA50 (10) | Screener |
+| Volatilitas | 15 | ATR14 IHSG naik vs 20 hari lalu (8), ≥ 3 hari bergerak ±2% dalam 20 hari (7) | `^JKSE` |
+| Rupiah | 15 | USD/IDR naik ≥ 1% sepekan (8), di atas SMA50 (7) | `IDR=X` |
+| Arus asing | 15 | Net sell asing 5 hari & 20 hari | **Nonaktif** sampai ada sumber |
+| Yield SBN | 5 | Yield 10 tahun naik ≥ 25 bps dalam 20 hari | **Nonaktif** sampai ada sumber |
+
+Seperti Downside Risk Score, komponen tanpa data tidak dihitung dan skor dinormalisasi atas bobot yang aktif. UI wajib menampilkan komponen mana yang nonaktif.
+
+### **C. Tiga regime dan panduannya**
+
+| Skor | Regime | Panduan porsi saham | Fokus |
+| --- | --- | --- | --- |
+| ≥ 60 | **RISK-OFF** (panik) | 30–50%, sisanya kas | Bertahan: saham defensif, beli bertahap kecil, cut loss lebih ketat |
+| 35–59 | **SIDEWAYS** (tidak pasti) | 50–70% | Selektif: beli di dekat support, ambil untung lebih cepat (8–15%), kumpulkan saham dividen sehat |
+| < 35 dan IHSG di atas SMA200 | **RECOVERY** (pulih) | 70–90% | Tambah bertahap ke big cap siklikal (bank, konsumer, properti) |
+
+Panduan porsi adalah **rentang edukatif yang dapat dikonfigurasi**, bukan instruksi transaksi. Teks di UI dan AI mengikuti aturan bahasa yang sudah ada: kondisi dan risiko, bukan perintah beli/jual.
+
+### **D. Pengaruh regime ke fitur yang sudah ada**
+
+- **Downside Risk Score:** komponen "Berita & pasar" memakai Market Uncertainty Score, tidak lagi hanya IHSG 5 hari dan SMA20. Pada RISK-OFF, ambang level per saham dapat diturunkan 5 poin, sehingga WATCH muncul lebih awal.
+- **Early Exit Warning:** pada RISK-OFF, "Support ditembus + volume tinggi" langsung masuk level peringatan kuat.
+- **Beli bertahap & average down:** pada RISK-OFF, tahap pembelian diperbanyak (4 tahap, jarak 5–8%). Average down diblokir jika ada anomali fundamental (`anomaly.ts`) atau peringatan Investor Protection.
+- **Trading plan:** risiko per transaksi default 1% pada RISK-OFF, 1,5% pada SIDEWAYS, dan 2% pada RECOVERY.
+- **Daily Workflow:** `regime` di `dailyWorkflow.ts` memakai tiga regime ini, menggantikan BULLISH/BEARISH/NEUTRAL yang hanya berbasis SMA20/50.
+- **Screener "Tahan Banting":** saham dengan DER < 100% (non-bank), dividend yield ≥ 4%, ROE ≥ 10%, likuid, tanpa peringatan proteksi, dan Downside Risk Score < 50. Daftar ini ditonjolkan saat RISK-OFF.
+
+### **E. Rotasi sektor berdasarkan pemicu**
+
+| Pemicu yang terdeteksi | Sektor relatif diuntungkan | Sektor relatif tertekan |
+| --- | --- | --- |
+| Rupiah melemah tajam | Eksportir komoditas (batu bara, CPO, emas, pulp) | Importir bahan baku, emiten berutang USD |
+| Yield/suku bunga naik | Bank dengan CASA tinggi | Properti, emiten berutang besar |
+| Yield/suku bunga mulai turun | Bank, properti, konsumer | — |
+| Breadth sangat lemah tanpa pemicu makro | Konsumer pokok, telekomunikasi, kesehatan | Saham lapis tiga & spekulatif |
+
+Tabel ini adalah heuristik awal. Tampilkan sebagai "biasanya" dan validasi lewat return sektor aktual, bukan sebagai kepastian.
+
+### **F. Backtest regime**
+
+Gunakan histori `^JKSE` dan `IDR=X` minimal 5 tahun, termasuk periode 2020 dan 2022. Uji:
+
+- Drawdown portofolio yang mengikuti panduan porsi vs buy & hold IHSG.
+- Berapa lama regime RISK-OFF terdeteksi setelah puncak IHSG, dan berapa lama RECOVERY setelah dasar.
+- Frekuensi pergantian regime. Kalau terlalu sering berganti, tambahkan hysteresis (misalnya regime baru berlaku setelah bertahan 3 hari).
+
+### **G. Prioritas implementasi**
+
+1. Tambahkan SMA200, volatilitas IHSG, dan USD/IDR ke perhitungan regime (data sudah ada).
+2. Buat `lib/ews/marketRegime.ts` sebagai fungsi murni dan unit test, lalu pakai di dashboard, `dailyWorkflow.ts`, dan komponen pasar EWS.
+3. Tampilkan kartu "Kondisi Pasar" di dashboard dan di tab Peringatan Dini: regime, skor, komponen aktif/nonaktif, dan panduan porsi.
+4. Kaitkan regime ke beli bertahap, average down, dan risiko per transaksi.
+5. Buat screener "Tahan Banting".
+6. Setelah ada sumber data yang diizinkan, aktifkan arus asing dan yield SBN.
+
 
 ----
 ## PROMPT

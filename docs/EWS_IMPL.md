@@ -49,3 +49,22 @@ ARB/ARA: jarak ≤ 5% WATCH, ≤ 3% WARNING, ≤ 1% DANGER, ≤ 0 TOUCH (dapat d
 - Papan perdagangan tidak diketahui (diasumsikan Utama/Pengembangan); aturan ARB belum terverifikasi — perbarui tabel dari pengumuman BEI.
 - Notifikasi push & penyimpanan riwayat di database belum dibuat; riwayat dihitung ulang dari candle setiap kali halaman dimuat.
 - Bobot belum dikalibrasi; backtest punya survivorship bias & satu periode pasar.
+
+## Market Uncertainty Regime (docs/EWS.md bagian 6, langkah G.1)
+
+- `lib/ews/marketRegime.ts` — `marketUncertainty()` (fungsi murni, EOD), `monthBreadth()`, `REGIME_GUIDANCE`, `REGIME_THRESHOLDS`. Test: `lib/ews/marketRegime.test.ts`.
+- `components/stock/ews/MarketRegimeCard.tsx` — kartu "Kondisi Pasar". **Sementara dinonaktifkan** (dikomentari di `/` dan tidak dikirim ke tab Peringatan Dini). Yang aktif: badge regime di kartu grafik IHSG halaman Pasar, menggantikan BULLISH/BEARISH/NEUTRAL.
+- Halaman Pasar mengambil IHSG & USD/IDR 1 tahun (sebelumnya 6 bulan) agar SMA200 tersedia.
+
+| Komponen | Bobot | Sinyal (bobot) | Catatan |
+| --- | --- | --- | --- |
+| Tren IHSG | 30 | Di bawah SMA20 (8), SMA20 < SMA50 (8), di bawah SMA200 (10), turun dari puncak 20 hari ≤ −5% / −3% (4) | Wajib ada (min. SMA50) |
+| Breadth | 20 | Rasio naik/turun < 0,5 / 0,8 / 1,0 (10), saham aktif dengan return 1 bulan negatif ≥ 65% / 55% (10) | Return 1 bulan = proksi "mayoritas di bawah SMA50" |
+| Volatilitas | 15 | Rata-rata gerak harian absolut 14 hari ≥ 1,5× / 1,2× periode 20 hari sebelumnya (8), hari bergerak ±2% dalam 20 hari ≥ 3 / 2 (7) | Dari penutupan, bukan ATR: high/low IHSG Yahoo tidak dipakai |
+| Rupiah | 15 | USD/IDR 5 hari ≥ +1% / +0,5% (8), di atas SMA50 (7) | `IDR=X` |
+| Arus asing | 15 | Net jual 5 & 20 hari | Nonaktif — belum ada sumber |
+| Yield SBN | 5 | Naik ≥ 25 / 10 bps dalam 20 hari | Nonaktif — belum ada sumber |
+
+Regime: skor ≥ 60 RISK-OFF (porsi saham 30–50%, risiko/transaksi 1%) · skor < 35 **dan** IHSG di atas SMA200 RECOVERY (70–90%, 2%) · selain itu SIDEWAYS (50–70%, 1,5%).
+
+Belum dilakukan: Downside Risk Score per saham belum memakai skor ini (komponen pasar masih IHSG SMA20 & 5 hari), Daily Workflow masih memakai `marketRegime()` lama, tanpa hysteresis, dan belum ada backtest regime (bagian 6F).

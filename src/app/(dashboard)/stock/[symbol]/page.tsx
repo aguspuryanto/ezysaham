@@ -22,6 +22,7 @@ import { stockReport } from "@/lib/stockReport";
 import { buildTradingPlan } from "@/lib/tradingPlan";
 import { investorProtection } from "@/lib/protection";
 import { earlyWarning } from "@/lib/ews";
+import { styleGuide } from "@/lib/styleGuide";
 import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
@@ -46,7 +47,8 @@ import { TradingPlanSection } from "@/components/stock/detail/TradingPlanSection
 import { QlsPanel } from "@/components/quality/QlsPanel";
 import { ProtectionCenter, ProtectionSideCard } from "@/components/stock/protection/ProtectionCenter";
 import { EarlyWarningCenter } from "@/components/stock/ews/EarlyWarningCenter";
-import { FundamentalSummaryCard, MoreDetails, ProfileCard, StyleFitCards, SummaryCard, TechnicalSideCard } from "@/components/stock/detail/ReportSections";
+import { StyleGuideCard } from "@/components/stock/detail/StyleGuideCard";
+import { FundamentalSummaryCard, MoreDetails, ProfileCard, SummaryCard, TechnicalSideCard } from "@/components/stock/detail/ReportSections";
 import { AccumulationPanel, FundamentalPanel, TechnicalPanel } from "@/components/stock/detail/panels";
 
 // 60 detik agar harga intraday (Yahoo) ikut segar saat AutoRefresh berjalan.
@@ -65,9 +67,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Halaman detail saham untuk investor pemula (template docs/ANALISA_SAHAM_AI.md), dua kolom:
- * - Kiri: chart di paling atas, lalu satu set tab (Proteksi Investor · Peringatan Dini · Keuangan · Teknikal · Rencana transaksi · Cocok untuk siapa · Dividen · Bisnis · Bedah data).
+ * - Kiri: chart di paling atas, Panduan per gaya (Intraday · Swing · Jangka Panjang; rincian skor & skenario dilipat di bawahnya),
+ *   lalu satu set tab (Proteksi Investor · Peringatan Dini · Keuangan · Teknikal · Rencana transaksi · Dividen · Bisnis · Bedah data).
  * - Kanan (sidebar): kesimpulan + 4 jawaban singkat + risiko, Proteksi Investor, Murah/Mahal, tren & level penting.
- * Di layar kecil urutannya: chart → sidebar → tab. Tiap informasi tampil sekali; rincian lanjutan dilipat.
+ * Di layar kecil urutannya: chart → panduan per gaya → sidebar → tab. Tiap informasi tampil sekali; rincian lanjutan dilipat.
  * Backup: backup/stock-detail-2026-12-09/ (sebelumnya 2026-12-06, 2026-12-03).
  */
 export default async function StockDetailPage({ params }: Props) {
@@ -153,6 +156,20 @@ export default async function StockDetailPage({ params }: Props) {
     // Sesi berjalan: harga Yahoo tertunda ±10 menit, acuan = penutupan sebelumnya.
     live: isLive ? { price: stock.price, prevClose: stock.price - stock.changeValue, date: new Date().toISOString() } : null,
   });
+  // Kartu Kondisi Pasar (docs/EWS.md bagian 6) dinonaktifkan sementara. Untuk mengaktifkan lagi: ambil USD/IDR 1 tahun,
+  // hitung marketUncertainty({ ihsg, usdIdr, breadth: { ...marketBreadth(all), ...monthBreadth(all) } }) dan kirim ke EarlyWarningCenter lewat prop `market`.
+  // Panduan per gaya (Intraday · Swing · Jangka Panjang) — data penutupan.
+  const guide = styleGuide({
+    stock: closing,
+    candles: eodCandles,
+    analysis,
+    report,
+    plan: tradingPlan,
+    price,
+    ews,
+    protection: { critical: protection.counts.CRITICAL, high: protection.counts.HIGH },
+    suspension,
+  });
   const verdictSnapshot = {
     symbol: stock.symbol,
     price: stock.price,
@@ -179,7 +196,7 @@ export default async function StockDetailPage({ params }: Props) {
         <StockHeader stock={stock} tier={tier} suspension={suspension} isLive={isLive} />
       </div>
 
-      {/* Dua kolom mulai xl: konten utama (kiri) + sidebar (kanan). Di bawah xl: chart → sidebar → tab. */}
+      {/* Dua kolom mulai xl: konten utama (kiri) + sidebar (kanan). Di bawah xl: chart → panduan → sidebar → tab. */}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Chart — paling atas */}
         <Card className="min-w-0 p-4 sm:p-5 xl:col-start-1 xl:row-start-1">
@@ -194,16 +211,21 @@ export default async function StockDetailPage({ params }: Props) {
           />
         </Card>
 
+        {/* Panduan per gaya — jawaban utama "layak untuk gaya apa", tepat di bawah chart */}
+        <div className="@container min-w-0 xl:col-start-1 xl:row-start-2">
+          <StyleGuideCard guide={guide} details={<VerdictDetail analysis={analysis} isLive={isLive} />} />
+        </div>
+
         {/* Sidebar kanan */}
-        <aside aria-label="Ringkasan" className="grid min-w-0 content-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:grid-cols-1">
-          <SummaryCard report={report} verdict={analysis.verdict} price={price} />
+        <aside aria-label="Ringkasan" className="grid min-w-0 content-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:grid-cols-1">
+          <SummaryCard report={report} verdict={analysis.verdict} price={price} guide={guide} />
           <ProtectionSideCard result={protection} ews={ews} />
           <PriceCheckCard check={price} asOf={closing.lastDate} />
           <TechnicalSideCard report={report} price={stock.price} />
         </aside>
 
         {/* Analisis per topik — @container: grid di dalam tab mengikuti lebar kolom ini, bukan lebar layar. */}
-        <div className="@container min-w-0 xl:col-start-1 xl:row-start-2">
+        <div className="@container min-w-0 xl:col-start-1 xl:row-start-3">
           <AnalysisTabs
             flush
             tabs={[
@@ -256,18 +278,6 @@ export default async function StockDetailPage({ params }: Props) {
                     <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} />
                     <MoreDetails summary="Rincian skor QLS">
                       <QlsPanel result={qls} />
-                    </MoreDetails>
-                  </div>
-                ),
-              },
-              {
-                key: "gaya",
-                label: "Cocok untuk siapa",
-                content: (
-                  <div className="space-y-4">
-                    <StyleFitCards styles={report.styles} />
-                    <MoreDetails summary="Rincian skor, risiko & skenario">
-                      <VerdictDetail analysis={analysis} isLive={isLive} />
                     </MoreDetails>
                   </div>
                 ),

@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Activity, Flame, Gem, Layers, Rocket, TrendingDown, TrendingUp } from "lucide-react";
 import { MARKET_INDICES, fetchMarketIndex, fetchQuotes, fetchStocks, withQuotes } from "@/lib/api";
-import { BreadthCard, IndexCard, IndexTrendCard, marketRegime } from "@/components/dashboard/MarketStats";
+import { BreadthCard, IndexCard, IndexTrendCard } from "@/components/dashboard/MarketStats";
+import { regimeBadge } from "@/components/stock/ews/MarketRegimeCard";
+import { marketUncertainty, monthBreadth } from "@/lib/ews/marketRegime";
 // import { DailyWorkflowCard, DailyWorkflowSkeleton } from "@/components/dashboard/DailyWorkflowCard";
 import { SCREENERS, fundamentalScore, marketBreadth, sectorPerformance } from "@/lib/screener";
 import { formatCompact, formatDate, formatPercent } from "@/lib/format";
@@ -28,7 +30,8 @@ const ICONS: Record<string, React.ReactNode> = {
 export default async function MarketOverviewPage() {
   const [stocks, ihsg, lq45, usd] = await Promise.all([
     fetchStocks(),
-    ...MARKET_INDICES.map((m) => fetchMarketIndex(m.symbol, m.name).catch(() => null)),
+    // 1 tahun: SMA200 IHSG untuk Market Uncertainty Regime.
+    ...MARKET_INDICES.map((m) => fetchMarketIndex(m.symbol, m.name, "1y").catch(() => null)),
   ]);
   const breadth = marketBreadth(stocks);
   const sectors = sectorPerformance(stocks);
@@ -36,7 +39,8 @@ export default async function MarketOverviewPage() {
   // Pasardana = data penutupan sebelumnya; harga ticker ditimpa harga intraday Yahoo.
   const bigCaps = withQuotes(topCaps, await fetchQuotes(topCaps.map((s) => s.symbol)).catch(() => []));
   const capWeighted = sectors.reduce((a, s) => a + s.change * s.marketCap, 0) / (sectors.reduce((a, s) => a + s.marketCap, 0) || 1);
-  const regime = ihsg && ihsg.points.length > 20 ? marketRegime(ihsg, breadth) : "NEUTRAL";
+  // Market Uncertainty Regime (docs/EWS.md bagian 6).
+  const uncertainty = ihsg ? marketUncertainty({ ihsg: ihsg.points, usdIdr: usd?.points, breadth: { up: breadth.up, down: breadth.down, ...monthBreadth(stocks) } }) : null;
 
   const byKey = Object.fromEntries(SCREENERS.map((s) => [s.key, s.run(stocks)]));
   const cards = ["gainer", "momentum", "fundamental", "accumulation"] as const;
@@ -75,14 +79,17 @@ export default async function MarketOverviewPage() {
         <BreadthCard breadth={breadth} />
         {ihsg && ihsg.points.length > 20 && (
           <div className="col-span-2 md:col-span-4 xl:col-span-2">
-            <IndexTrendCard index={ihsg} regime={regime} />
+            <IndexTrendCard index={ihsg} badge={regimeBadge(uncertainty)} note={uncertainty?.guidance?.summary} />
           </div>
         )}
       </section>
 
-      {/* Kriteria Screening Harian Sebelum Pasar Buka — dinonaktifkan. Aktifkan lagi dengan membuka komentar ini & import-nya. */}
+      {/* Kondisi Pasar (Market Uncertainty Regime) — dinonaktifkan sementara; badge regime di grafik IHSG tetap aktif. */}
+      {/* <MarketRegimeCard result={uncertainty} /> */}
+
+      {/* Kriteria Screening Harian Sebelum Pasar Buka — dinonaktifkan. Aktifkan lagi dengan membuka komentar ini & import-nya (termasuk marketRegime dari MarketStats). */}
       {/* <Suspense fallback={<DailyWorkflowSkeleton />}>
-        <DailyWorkflowCard stocks={stocks} regime={regime} />
+        <DailyWorkflowCard stocks={stocks} regime={marketRegime(ihsg, breadth)} />
       </Suspense> */}
 
       {/* Screener ringkas */}

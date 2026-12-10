@@ -3,8 +3,9 @@ import { ChevronDown, ExternalLink, LoaderCircle, Sparkles } from "lucide-react"
 import type { EvidenceKind, StockClass } from "@/lib/stockAnalysis";
 import type { Tone } from "@/lib/stockVerdict";
 import type { PriceCheck } from "@/lib/priceCheck";
+import type { StyleGuide } from "@/lib/styleGuide";
 import type { ProfileAi } from "@/lib/ai/profileAi";
-import type { Line, StockReport, StyleFit, TrendRead } from "@/lib/stockReport";
+import type { Line, StockReport, TrendRead } from "@/lib/stockReport";
 import { formatDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -42,13 +43,16 @@ const TREND_LABEL: Record<TrendRead["label"], string> = { Uptrend: "Naik", Downt
 /**
  * Kartu kesimpulan di sidebar: verdict + 4 jawaban singkat + risiko utama. Legenda warna & label bukti di InfoTip.
  */
-export function SummaryCard({ report, verdict, price }: { report: StockReport; verdict: { verdict: StockClass; tone: Tone }; price: PriceCheck }) {
+export function SummaryCard({ report, verdict, price, guide }: { report: StockReport; verdict: { verdict: StockClass; tone: Tone }; price: PriceCheck; guide?: StyleGuide }) {
   const best = report.conclusion.best;
+  const eligible = guide?.eligible.map((g) => g.label) ?? [];
   const rows: { q: string; a: string; tone: Tone }[] = [
     { q: "Keuangan", a: HEALTH_LABEL[report.fundamental.tone], tone: report.fundamental.tone },
     { q: "Harga", a: price.label, tone: price.tone },
     { q: "Tren harian", a: TREND_LABEL[report.technical.daily.label], tone: report.technical.daily.tone },
-    { q: "Cocok untuk", a: best?.label ?? "Belum ada", tone: best?.tone ?? "neutral" },
+    guide
+      ? { q: "Layak dipertimbangkan", a: eligible.length ? eligible.join(", ") : "Belum ada", tone: eligible.length ? "good" : "neutral" }
+      : { q: "Cocok untuk", a: best?.label ?? "Belum ada", tone: best?.tone ?? "neutral" },
   ];
   const risks = report.conclusion.risks.slice(0, 3);
   return (
@@ -286,34 +290,6 @@ export function TechnicalSideCard({ report, price }: { report: StockReport; pric
     </Card>
   );
 }
-
-// ── 4 ──────────────────────────────────────────────────────────────────
-export function StyleFitCards({ styles }: { styles: StyleFit[] }) {
-  return (
-    <div className="grid gap-4 @2xl:grid-cols-3">
-      {styles.map((s) => (
-        <Card key={s.key} className={cn("space-y-3 border-l-4 p-4 text-[13px] sm:p-5", TONE_BORDER[s.tone])}>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h3 className="font-semibold">{s.label}</h3>
-              <p className="text-xs text-muted-foreground">{s.horizon}</p>
-            </div>
-            <StatusChip tone={s.tone}>{s.rating}</StatusChip>
-          </div>
-          <ul className="list-disc space-y-1 pl-4 text-foreground/85">
-            {s.reasons.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-          <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs">
-            <span className="font-semibold">Risiko utama:</span> {s.risk}
-          </p>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 
 /** Rincian untuk yang ingin mendalami — tertutup secara default agar halaman tetap ringkas bagi pemula. */
 export function MoreDetails({ summary, hint, children }: { summary: string; hint?: string; children: ReactNode }) {

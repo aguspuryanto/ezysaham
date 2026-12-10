@@ -106,7 +106,10 @@ export const REGIME_GUIDANCE: Record<Regime, { label: string; summary: string }>
   },
 };
 
-/** Kondisi pasar dari posisi IHSG terhadap SMA20 & SMA50, diperkuat market breadth. */
+/**
+ * Kondisi pasar lama (SMA20/50 + breadth) — masih dipakai Daily Workflow. Dashboard memakai
+ * Market Uncertainty Regime (lib/ews/marketRegime.ts).
+ */
 export function marketRegime(index: MarketIndex, breadth: MarketBreadth): Regime {
   const closes = index.points.map((p) => p.value);
   const price = closes.at(-1);
@@ -119,13 +122,18 @@ export function marketRegime(index: MarketIndex, breadth: MarketBreadth): Regime
   return "NEUTRAL";
 }
 
-const REGIME_STYLE: Record<Regime, string> = {
-  BULLISH: "bg-up-soft text-up",
-  BEARISH: "bg-down-soft text-down",
-  NEUTRAL: "bg-muted text-muted-foreground",
-};
-
-export function IndexTrendCard({ index, regime, days = 63 }: { index: MarketIndex; regime: Regime; days?: number }) {
+/** Grafik IHSG 3 bulan. `badge` & `note` diisi dari Market Uncertainty Regime (lib/ews/marketRegime). */
+export function IndexTrendCard({
+  index,
+  badge,
+  note,
+  days = 63,
+}: {
+  index: MarketIndex;
+  badge?: { label: string; className: string } | null;
+  note?: string | null;
+  days?: number;
+}) {
   const pts = index.points.slice(-days); // ±3 bulan bursa
   const W = 400;
   const H = 120;
@@ -145,9 +153,7 @@ export function IndexTrendCard({ index, regime, days = 63 }: { index: MarketInde
         <p className="text-sm font-semibold">
           Pergerakan {index.name} <span className="font-normal text-muted-foreground">(3 bulan)</span>
         </p>
-        <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide", REGIME_STYLE[regime])}>
-          {regime} MARKET
-        </span>
+        {badge && <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide", badge.className)}>{badge.label}</span>}
       </div>
       <div className={cn("relative", toneClass(tone))}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full" role="img" aria-label={`Grafik ${index.name} 3 bulan, dari ${formatNumber(values[0], 0)} ke ${formatNumber(values.at(-1), 0)}`}>
@@ -168,7 +174,7 @@ export function IndexTrendCard({ index, regime, days = 63 }: { index: MarketInde
           <span key={l.i}>{l.text}</span>
         ))}
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">{REGIME_GUIDANCE[regime].summary}</p>
+      {note && <p className="text-[11px] leading-snug text-muted-foreground">{note}</p>}
     </Card>
   );
 }
