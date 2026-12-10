@@ -1,60 +1,53 @@
-import { accumulationQualityScore } from "@/lib/aqs";
-import { anomalyRules, avgTradedValue, type AnomalyContext } from "@/lib/anomaly";
-import { bedahContext } from "@/lib/bedahData";
-import { entrySignal } from "@/lib/entrySignal";
-import { fomoDetector } from "@/lib/fomoDetector";
-import { summarizeTechnicals } from "@/lib/indicators";
-import { phaseFlag } from "@/lib/phaseFlag";
+import { priceCheck } from "@/lib/priceCheck";
 import { fundamentalScore } from "@/lib/screener";
-import { stockVerdict } from "@/lib/stockVerdict";
+import { analyzeStock, type StockAnalysis } from "@/lib/stockAnalysis";
 import type { Candle, Fundamentals, Stock } from "@/lib/types";
 import { fairValues } from "@/lib/valuation";
 import type { VerdictSnapshot } from "./types";
 
 /**
- * Hitung snapshot verdict dan 4 pilar skor dari data analisis EzySaham yang sudah ada,
- * tanpa membuat ambang/rumus baru.
+ * Versi isi snapshot. Naikkan bila arti/kosakata field berubah: detectVerdictChanges tidak
+ * membandingkan snapshot beda versi, jadi perubahan format tidak memicu notifikasi palsu.
+ * v2: semua field dari Stock Analysis Engine (verdict, momentum, risiko) — sama dengan halaman detail.
+ */
+export const SNAPSHOT_VERSION = 2;
+
+/**
+ * Snapshot verdict untuk notifikasi perubahan. SATU sumber untuk halaman detail saham dan
+ * pemantau watchlist (/api/stocks/[symbol]/verdict-snapshot), agar label yang dibandingkan
+ * selalu berasal dari engine yang sama dengan yang tampil di halaman.
+ *
+ * `analysis` boleh dikirim pemanggil yang sudah menghitungnya (EOD: data penutupan & candle 1 tahun).
  */
 export function buildVerdictSnapshot(input: {
+  /** Saham dengan harga terkini (boleh intraday) — untuk harga & valuasi */
   stock: Stock;
+  /** Data penutupan Pasardana — untuk analisis */
   closing: Stock;
   allStocks: Stock[];
   history: Candle[];
   fundamentals: Fundamentals | null;
+  analysis?: StockAnalysis;
   now?: Date;
 }): VerdictSnapshot {
   const { stock, closing, allStocks, history, fundamentals, now = new Date() } = input;
-  const tech = summarizeTechnicals(history);
-  const fScore = fundamentalScore(stock);
-  const valuation = fairValues(stock, allStocks);
-  const signal = entrySignal(stock, fundamentals, valuation.median, tech);
-  const flag = phaseFlag(stock, fundamentals, history);
-  const fomo = fomoDetector(stock, history, signal);
-  const aqs = accumulationQualityScore({ candles: history, freeFloat: stock.freeFloat, asOf: closing.lastDate });
-  const bedahCtx = bedahContext(stock, allStocks, history);
-  const anomalyCtx: AnomalyContext = {
-    ...bedahCtx,
-    peers: valuation.peers,
-    fairMedian: valuation.median,
-    avgValue20: avgTradedValue(history),
-  };
-  const anomaly = anomalyRules(closing, fundamentals, anomalyCtx);
-  const verdict = stockVerdict({ signal, tech, flag, fomo, aqs, report: anomaly });
-
-  const technicalCond = verdict.conditions.find((c) => c.label === "Teknikal");
-  const riskCond = verdict.conditions.find((c) => c.label === "Risiko");
+  const analysis = input.analysis ?? analyzeStock({ stock: closing, fundamentals, candles: history });
+  const price = priceCheck(stock, fairValues(stock, allStocks));
+  const q = analysis.fundamental.score;
 
   return {
+    v: SNAPSHOT_VERSION,
     symbol: stock.symbol,
     price: stock.price,
     weekReturn: stock.returns.week,
-    fundamentalScore: fScore,
-    qualityScore: signal.checks.length ? signal.quality : null,
-    valuationMargin: signal.marginOfSafety,
-    technicalStatus: technicalCond?.value ?? "Data kurang",
-    rsi: tech?.rsi ?? null,
-    riskLevel: riskCond?.value ?? "Sedang",
-    overallLabel: verdict.overall.label,
+    fundamentalScore: fundamentalScore(stock),
+    qualityScore: q == null ? null : Math.round(q),
+    // Margin diskon: positif = harga di bawah nilai wajar.
+    valuationMargin: price.diffPct == null ? null : -price.diffPct,
+    technicalStatus: analysis.momentum.label,
+    rsi: analysis.momentum.snapshot.rsi,
+    riskLevel: analysis.risk.level,
+    overallLabel: analysis.verdict.verdict,
     capturedAt: now.toISOString(),
   };
 }

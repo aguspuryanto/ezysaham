@@ -198,21 +198,19 @@ export function buildPriceAlertNotification(
 const SCORE_DELTA_THRESHOLD = 10;
 const VALUATION_DELTA_THRESHOLD = 10;
 const PRICE_MOVE_FOR_REASON = 5;
-const LEGACY_VERDICT_LABELS = ["Kondisi Positif", "Perlu Konfirmasi", "Waspada Risiko"];
-
 /**
  * Deteksi perubahan signifikan pada verdict dan 4 pilar skor (fundamental, teknikal, valuasi, risiko),
  * lalu jelaskan dalam bahasa awam yang mudah dipahami pemula.
  */
 export function detectVerdictChanges(prev: VerdictSnapshot, next: VerdictSnapshot): VerdictChangeEvent[] {
   if (prev.symbol !== next.symbol) return [];
+  // Format snapshot berbeda (mis. label verdict lama vs Stock Analysis Engine) → tidak dibandingkan, agar tidak ada notifikasi palsu.
+  if ((prev.v ?? 1) !== (next.v ?? 1)) return [];
   const events: VerdictChangeEvent[] = [];
 
   const priceDeltaPct = prev.price > 0 ? ((next.price - prev.price) / prev.price) * 100 : 0;
 
-  // Label verdict lama (sebelum Stock Analysis Engine) → abaikan perpindahan pertama ke label baru agar tidak memicu notifikasi palsu.
-  const migrated = LEGACY_VERDICT_LABELS.includes(prev.overallLabel) && !LEGACY_VERDICT_LABELS.includes(next.overallLabel);
-  if (prev.overallLabel !== next.overallLabel && !migrated) {
+  if (prev.overallLabel !== next.overallLabel) {
     events.push({
       category: "verdict",
       headline: `Status verdict berubah dari "${prev.overallLabel}" ke "${next.overallLabel}"`,
@@ -272,7 +270,7 @@ export function detectVerdictChanges(prev: VerdictSnapshot, next: VerdictSnapsho
           qDiff > 0
             ? `Skor kualitas keuangan ${next.symbol} naik (+${qDiff} poin)`
             : `Skor kualitas keuangan ${next.symbol} turun (${qDiff} poin)`,
-        detail: `Skor checklist kualitas berubah dari ${prev.qualityScore} menjadi ${next.qualityScore}.`,
+        detail: `Skor fundamental berubah dari ${prev.qualityScore} menjadi ${next.qualityScore}.`,
       });
     }
   }

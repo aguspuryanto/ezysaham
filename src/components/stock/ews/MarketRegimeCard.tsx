@@ -1,7 +1,7 @@
 import { ChevronDown, Gauge } from "lucide-react";
 import { REGIME_THRESHOLDS, type MarketRegimeKey, type MarketRegimeResult } from "@/lib/ews/marketRegime";
 import { formatDate } from "@/lib/format";
-import type { Tone } from "@/lib/stockVerdict";
+import type { Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/TermTooltip";

@@ -1,5 +1,7 @@
 import { AlertTriangle, Ban, CheckCircle2, CircleHelp, Layers, ShieldAlert, XCircle } from "lucide-react";
 import type { AddCheck, TradingPlan } from "@/lib/tradingPlan";
+import type { StyleGuideItem } from "@/lib/styleGuide";
+import { setupName } from "@/lib/styleGuide";
 import { formatDate, formatNumber, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -12,20 +14,25 @@ import { StatusChip, TONE_BORDER, TONE_SOFT } from "./ui";
  * Entry zone, maximum entry, SL/TP, invalidasi, prioritas setup, dan kalkulator jumlah lot (PositionSizer).
  * Support/resistance tidak diulang di sini — sudah ada di bagian Pergerakan Harga.
  */
-export function TradingPlanSection({ plan, currentPrice }: { plan: TradingPlan; currentPrice: number }) {
+export function TradingPlanSection({ plan, currentPrice, swing }: { plan: TradingPlan; currentPrice: number; swing?: StyleGuideItem }) {
   const lv = plan.levels;
+  // Satu jawaban: status Swing dari Panduan per gaya (data penutupan). Prioritas trading plan hanya dipakai bila panduan tidak tersedia.
+  const head = swing
+    ? { tone: swing.tone, label: `Swing: ${swing.status}`, reason: swing.headline }
+    : { tone: plan.priorityTone, label: plan.priority, reason: plan.priorityReason };
 
   return (
     <div className="space-y-4">
-      <Card className={cn("space-y-5 border-l-4 p-4 sm:p-5", TONE_BORDER[plan.priorityTone])}>
+      <Card className={cn("space-y-5 border-l-4 p-4 sm:p-5", TONE_BORDER[head.tone])}>
         {/* Header Prioritas & Status Harga */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 max-w-2xl space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusChip tone={plan.priorityTone}>{plan.priority}</StatusChip>
-              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">{plan.setupLabel}</span>
+              <StatusChip tone={head.tone}>{head.label}</StatusChip>
+              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground first-letter:uppercase">{setupName(plan.setupLabel)}</span>
             </div>
-            <p className="text-[13px] leading-relaxed text-foreground">{plan.priorityReason}</p>
+            <p className="text-[13px] leading-relaxed text-foreground">{head.reason}</p>
+            {swing && <p className="text-[11px] text-muted-foreground">Status sama dengan Panduan per gaya (data penutupan). Posisi harga di bawah memakai harga terkini.</p>}
           </div>
           <div className="text-right tabular-nums">
             <p className="text-xs text-muted-foreground">Harga acuan</p>

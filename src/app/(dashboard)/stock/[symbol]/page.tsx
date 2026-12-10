@@ -14,7 +14,7 @@ import { phaseFlag } from "@/lib/phaseFlag";
 import { accumulationQualityScore } from "@/lib/aqs";
 import { fomoDetector } from "@/lib/fomoDetector";
 import { detectSuspension } from "@/lib/suspension";
-import { stockVerdict } from "@/lib/stockVerdict";
+import { buildVerdictSnapshot } from "@/lib/notifications/verdictSnapshot";
 import { analyzeQls } from "@/lib/qls";
 import { analyzeStock } from "@/lib/stockAnalysis";
 import { dividendTrap } from "@/lib/dividendTrap";
@@ -120,8 +120,8 @@ export default async function StockDetailPage({ params }: Props) {
     fairMedian: valuation.median,
     avgValue20: avgTradedValue(history),
   };
+  // Versi aturan Deteksi Anomali — dipakai AnomalyAsync (saat ini dinonaktifkan, lihat bagian bawah halaman).
   const anomalyFallback = anomalyRules(closing, fundamentals, anomalyCtx);
-  const verdict = stockVerdict({ signal, tech, flag, fomo, aqs, report: anomalyFallback });
   // QLS memakai data penutupan (EOD), bukan harga intraday.
   const qls = analyzeQls(closing, fundamentals, history, { asOf: closing.lastDate });
   // Fundamental · Momentum · Risk dinilai terpisah (EOD) — lihat docs/FUNDAMENTAL_MOMENTUM.md.
@@ -160,20 +160,8 @@ export default async function StockDetailPage({ params }: Props) {
     { stock: closing, all, history, history5y, fundamentals, ihsg: ihsg?.points ?? null },
     { analysis, qls, aqs, trap },
   );
-  const verdictSnapshot = {
-    symbol: stock.symbol,
-    price: stock.price,
-    weekReturn: stock.returns.week,
-    fundamentalScore: score,
-    qualityScore: signal.checks.length ? signal.quality : null,
-    valuationMargin: signal.marginOfSafety,
-    technicalStatus: verdict.conditions.find((c) => c.label === "Teknikal")?.value ?? "Data kurang",
-    rsi: tech?.rsi ?? null,
-    riskLevel: verdict.conditions.find((c) => c.label === "Risiko")?.value ?? "Sedang",
-    // Label verdict yang tampil di halaman (Stock Analysis Engine).
-    overallLabel: analysis.verdict.verdict,
-    capturedAt: new Date().toISOString(),
-  };
+  // Snapshot notifikasi perubahan verdict — builder yang sama dengan pemantau watchlist (API verdict-snapshot).
+  const verdictSnapshot = buildVerdictSnapshot({ stock, closing, allStocks: all, history, fundamentals, analysis });
 
   return (
     <div className={cn(inter.className, "stock-detail space-y-6 text-sm")}>
@@ -265,8 +253,8 @@ export default async function StockDetailPage({ params }: Props) {
                 label: "Rencana transaksi",
                 content: (
                   <div className="space-y-4">
-                    <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} />
-                    <MoreDetails summary="Rincian skor QLS">
+                    <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} swing={guide.items.find((g) => g.key === "swing")} />
+                    <MoreDetails summary="Rincian skor QLS" hint="Skor pendukung; status Swing di atas memakai hasil ini">
                       <QlsPanel result={qls} />
                     </MoreDetails>
                   </div>

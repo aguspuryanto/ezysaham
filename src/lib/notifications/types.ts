@@ -19,6 +19,8 @@ export interface PriceAlert {
 }
 
 export interface VerdictSnapshot {
+  /** Versi isi snapshot (lib/notifications/verdictSnapshot.ts). Tanpa v = format lama (v1). */
+  v?: number;
   symbol: string;
   price: number;
   weekReturn: number | null;

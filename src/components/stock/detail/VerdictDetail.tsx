@@ -1,4 +1,4 @@
-import { Briefcase, LineChart, TrendingDown, TrendingUp } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import type { EngineResult, EvidenceKind, RiskResult, Statement, StockAnalysis } from "@/lib/stockAnalysis";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -6,8 +6,8 @@ import { TONE_DOT } from "./ui";
 
 /**
  * Isi tab "Skor & Skenario": rincian Stock Analysis Engine untuk pengguna yang ingin mendalami —
- * tabel indikator, 6 kategori risiko, skenario bullish/bearish, kesimpulan investor & trader, serta timestamp
- * dan sumber data. Invalidasi ada di Trading Plan; legenda label Fakta/Indikasi/Hipotesis ada di ringkasan atas.
+ * tabel indikator, 6 kategori risiko, skenario bullish/bearish, serta timestamp
+ * dan sumber data. Jawaban per gaya (investor/trader) ada di Panduan per gaya. Invalidasi ada di Trading Plan; legenda label Fakta/Indikasi/Hipotesis ada di ringkasan atas.
  */
 
 const KIND_STYLE: Record<EvidenceKind, { label: string; cls: string }> = {
@@ -45,21 +45,6 @@ export function VerdictDetail({ analysis, isLive }: { analysis: StockAnalysis; i
             <TrendingDown className="size-4" aria-hidden /> Skenario turun (bearish)
           </h3>
           <Statements items={V.bearish} className="mt-2" />
-        </div>
-      </div>
-
-      <div className="grid gap-3 @xl:grid-cols-2">
-        <div className="rounded-lg bg-muted/50 p-3">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Briefcase className="size-4 text-primary" aria-hidden /> Untuk investor (jangka panjang)
-          </h3>
-          <p className="mt-1 text-[13px] leading-relaxed text-foreground/90">{V.investor}</p>
-        </div>
-        <div className="rounded-lg bg-muted/50 p-3">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <LineChart className="size-4 text-primary" aria-hidden /> Untuk trader (jangka pendek)
-          </h3>
-          <p className="mt-1 text-[13px] leading-relaxed text-foreground/90">{V.trader}</p>
         </div>
       </div>
 

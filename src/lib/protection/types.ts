@@ -2,7 +2,7 @@
  * Tipe EzySaham Investor Protection System (EIPS) — lihat docs/INVESTOR_PROTECTION.md.
  * Semua nilai dihitung deterministik dari data EzySaham; AI hanya menjelaskan.
  */
-import type { Tone } from "../stockVerdict";
+import type { Tone } from "../tone";
 
 export type { Tone };
 

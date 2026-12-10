@@ -2,7 +2,7 @@
  * Tipe bersama Stock Analysis Engine (Fundamental · Momentum · Risk · Verdict).
  * Lihat docs/FUNDAMENTAL_MOMENTUM.md untuk spesifikasi dan metodologi.
  */
-import type { Tone } from "../stockVerdict";
+import type { Tone } from "../tone";
 
 export type { Tone };
 

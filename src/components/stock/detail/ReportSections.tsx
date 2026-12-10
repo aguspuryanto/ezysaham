@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ExternalLink, LoaderCircle, Sparkles } from "lucide-react";
 import type { EvidenceKind, StockClass } from "@/lib/stockAnalysis";
-import type { Tone } from "@/lib/stockVerdict";
+import type { Tone } from "@/lib/tone";
 import type { PriceCheck } from "@/lib/priceCheck";
 import type { StyleGuide } from "@/lib/styleGuide";
 import type { ProfileAi } from "@/lib/ai/profileAi";

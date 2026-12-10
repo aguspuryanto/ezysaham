@@ -1,5 +1,5 @@
 import type { Candle, Fundamentals, Stock } from "./types";
-import type { Tone } from "./stockVerdict";
+import type { Tone } from "./tone";
 import { isFinancial } from "./entrySignal";
 
 /**

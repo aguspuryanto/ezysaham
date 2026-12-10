@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import type { Tone } from "@/lib/stockVerdict";
+import type { Tone } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
 /** Warna konsisten untuk status: hijau = baik/naik, kuning = perhatikan, merah = risiko/turun. */

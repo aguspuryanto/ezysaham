@@ -114,10 +114,11 @@ describe("Verdict Change detector", () => {
     );
   });
 
-  it("perpindahan dari label verdict lama ke kelas baru tidak memicu notifikasi", () => {
-    const prev = makeSnap({ overallLabel: "Kondisi Positif" });
-    expect(detectVerdictChanges(prev, makeSnap({ overallLabel: "Quality Uptrend" }))).toHaveLength(0);
-    const changes = detectVerdictChanges(makeSnap({ overallLabel: "Quality Uptrend" }), makeSnap({ overallLabel: "Speculative Momentum" }));
+  it("snapshot beda versi (format lama vs baru) tidak dibandingkan", () => {
+    const prev = makeSnap({ overallLabel: "Kondisi Positif", technicalStatus: "Sideways", riskLevel: "Rendah" });
+    const next = makeSnap({ v: 2, overallLabel: "Quality Uptrend", technicalStatus: "Netral", riskLevel: "Risiko Rendah" });
+    expect(detectVerdictChanges(prev, next)).toHaveLength(0);
+    const changes = detectVerdictChanges(makeSnap({ v: 2, overallLabel: "Quality Uptrend" }), makeSnap({ v: 2, overallLabel: "Speculative Momentum" }));
     expect(changes.map((c) => c.category)).toContain("verdict");
   });
 
@@ -285,6 +286,9 @@ describe("Verdict Snapshot builder", () => {
     expect(snap.symbol).toBe("TEST");
     expect(snap.fundamentalScore).not.toBeNull();
     expect(snap.overallLabel.length).toBeGreaterThan(0);
+    expect(snap.v).toBe(2);
+    // Label verdict dari Stock Analysis Engine — sama dengan yang tampil di halaman detail.
+    expect(["Quality Uptrend", "Quality Stock, Wait", "Speculative Momentum", "Potential Recovery", "Avoid / High Risk"]).toContain(snap.overallLabel);
     expect(snap.capturedAt).toBe(NOW.toISOString());
   });
 });
