@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { styleGuide, type StyleGuideInput } from "./styleGuide";
+import { setupName, styleGuide, type StyleGuideInput } from "./styleGuide";
 import type { StyleFit } from "./stockReport";
 
 const fit = (key: StyleFit["key"], rating: StyleFit["rating"] = "Sangat Cocok", score = 80): StyleFit =>
@@ -88,5 +88,11 @@ describe("Panduan per gaya", () => {
   it("verdict Avoid → semua tidak cocok", () => {
     const g = styleGuide(base({ analysis: { ...base().analysis, verdict: { verdict: "Avoid / High Risk" } } as unknown as StyleGuideInput["analysis"] }));
     expect(g.eligible).toHaveLength(0);
+  });
+
+  it("nama setup dirapikan untuk kalimat", () => {
+    expect(setupName("Pullback / Pantau EMA 18 (Referensi)")).toBe("pullback ke EMA18");
+    expect(setupName("Breakout Setup (Referensi)")).toBe("breakout");
+    expect(setupName("Pullback Entry")).toBe("pullback entry");
   });
 });

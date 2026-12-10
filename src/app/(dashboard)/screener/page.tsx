@@ -10,6 +10,8 @@ import { StockTable } from "@/components/dashboard/StockTable";
 import { DividendFormat, ScoreFormat } from "./formats";
 import { runQlsScreen } from "@/lib/qlsScreen";
 import { QlsScreener } from "@/components/quality/QlsScreener";
+import { runStyleScreen } from "@/lib/styleScreen";
+import { StyleScreener } from "@/components/screener/StyleScreener";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/misc";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -20,6 +22,7 @@ export const revalidate = 300;
 
 const TABS = [
   { key: "all", label: "Semua" },
+  { key: "gaya", label: "Layak per Gaya" },
   { key: "qls", label: "Quality (QLS)" },
   { key: "gainer", label: "Top Gainer" },
   { key: "momentum", label: "Momentum" },
@@ -37,6 +40,7 @@ type TabKey = (typeof TABS)[number]["key"];
 /** Istilah yang perlu dipahami untuk membaca tiap tab. */
 const TAB_TERMS: Record<TabKey, TermId[]> = {
   all: ["per", "roe", "kapitalisasi", "nilai-transaksi"],
+  gaya: ["nilai-transaksi", "momentum", "value-trap"],
   qls: ["qls", "nilai-transaksi", "free-float", "fomo"],
   gainer: ["ara-arb", "fomo", "nilai-transaksi"],
   momentum: ["momentum", "fomo", "saham-gorengan", "nilai-transaksi"],
@@ -53,7 +57,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
   const { tab: rawTab } = await searchParams;
   const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "all";
   const def = SCREENERS.find((s) => s.key === tab);
-  const title = tab === "dividend" ? "Top Dividen" : tab === "qls" ? "Quality Screener (QLS)" : (def?.title ?? "Semua Saham");
+  const title = tab === "dividend" ? "Top Dividen" : tab === "qls" ? "Quality Screener (QLS)" : tab === "gaya" ? "Layak per Gaya" : (def?.title ?? "Semua Saham");
   const description =
     tab === "dividend"
       ? `Dividend yield (12 bulan terakhir) tertinggi dari ${DIVIDEND_UNIVERSE} saham berkapitalisasi terbesar dengan nilai transaksi ≥ Rp1 M hari ini. Yield tinggi belum tentu berulang — cek konsistensi riwayat dividennya.`
@@ -111,7 +115,9 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
                 ? `Menghitung dividend yield ${DIVIDEND_UNIVERSE} saham…`
                 : tab === "qls"
                   ? "Menganalisis kualitas, likuiditas, risiko FOMO & peluang entry seluruh saham likuid…"
-                  : undefined
+                  : tab === "gaya"
+                    ? "Menilai kelayakan intraday, swing & jangka panjang seluruh saham likuid…"
+                    : undefined
             }
           />
         }
@@ -129,6 +135,10 @@ async function ScreenerResults({ tab }: { tab: TabKey }) {
   if (tab === "qls") {
     const r = await runQlsScreen();
     return <QlsScreener rows={r.rows} universe={r.universe} analyzed={r.analyzed} failed={r.failed} asOf={r.asOf} />;
+  }
+  if (tab === "gaya") {
+    const r = await runStyleScreen();
+    return <StyleScreener rows={r.rows} universe={r.universe} analyzed={r.analyzed} failed={r.failed} asOf={r.asOf} />;
   }
   if (tab === "dividend") {
     const picks = await fetchTopDividends(stocks);

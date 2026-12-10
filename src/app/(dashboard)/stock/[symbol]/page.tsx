@@ -22,7 +22,7 @@ import { stockReport } from "@/lib/stockReport";
 import { buildTradingPlan } from "@/lib/tradingPlan";
 import { investorProtection } from "@/lib/protection";
 import { earlyWarning } from "@/lib/ews";
-import { styleGuide } from "@/lib/styleGuide";
+import { analyzeGuide, eodOnly, sectorWeekReturn } from "@/lib/styleGuidePipeline";
 import { bedahContext, bedahData } from "@/lib/bedahData";
 import { anomalyRules, avgTradedValue, type AnomalyContext, type AnomalyReport } from "@/lib/anomaly";
 import { getAnomalyReport } from "@/lib/anomalyAi";
@@ -144,12 +144,8 @@ export default async function StockDetailPage({ params }: Props) {
     nextExDate: trap.nextExEstimate,
   });
   // Early Warning System (docs/EWS.md) — mode EOD: hanya candle s.d. tanggal penutupan Pasardana.
-  const eodCandles = closing.lastDate ? history.filter((c) => c.time.slice(0, 10) <= closing.lastDate!.slice(0, 10)) : history;
-  const peerWeeks = all
-    .filter((x) => x.sector === closing.sector && x.symbol !== closing.symbol && x.value > 0)
-    .map((x) => x.returns.week)
-    .filter((w): w is number => w != null && Number.isFinite(w));
-  const sectorWeek = peerWeeks.length >= 5 ? peerWeeks.reduce((a, w) => a + w, 0) / peerWeeks.length : null;
+  const eodCandles = eodOnly(history, closing.lastDate);
+  const sectorWeek = sectorWeekReturn(closing, all);
   const ews = earlyWarning({
     candles: eodCandles,
     market: { ihsg: ihsg?.points ?? null, sectorWeek, sectorName: closing.sector, protection: { critical: protection.counts.CRITICAL, high: protection.counts.HIGH } },
@@ -158,18 +154,12 @@ export default async function StockDetailPage({ params }: Props) {
   });
   // Kartu Kondisi Pasar (docs/EWS.md bagian 6) dinonaktifkan sementara. Untuk mengaktifkan lagi: ambil USD/IDR 1 tahun,
   // hitung marketUncertainty({ ihsg, usdIdr, breadth: { ...marketBreadth(all), ...monthBreadth(all) } }) dan kirim ke EarlyWarningCenter lewat prop `market`.
-  // Panduan per gaya (Intraday · Swing · Jangka Panjang) — data penutupan.
-  const guide = styleGuide({
-    stock: closing,
-    candles: eodCandles,
-    analysis,
-    report,
-    plan: tradingPlan,
-    price,
-    ews,
-    protection: { critical: protection.counts.CRITICAL, high: protection.counts.HIGH },
-    suspension,
-  });
+  // Panduan per gaya (Intraday · Swing · Jangka Panjang) — jalur yang sama dengan screener "Layak per Gaya",
+  // seluruhnya EOD (harga penutupan). Engine yang inputnya sudah EOD dipakai ulang.
+  const guide = analyzeGuide(
+    { stock: closing, all, history, history5y, fundamentals, ihsg: ihsg?.points ?? null },
+    { analysis, qls, aqs, trap },
+  );
   const verdictSnapshot = {
     symbol: stock.symbol,
     price: stock.price,

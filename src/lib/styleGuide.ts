@@ -198,12 +198,24 @@ function swing(a: StockAnalysis, plan: TradingPlan, f: StyleFit | undefined, ews
       watch: isNum(r1) && r1 > lv.entryZoneHigh ? `penutupan di atas resistance ${rp(r1)} dengan volume ≥ 1,5× rata-rata, atau candle pembalikan di zona entry.` : "candle pembalikan naik di zona entry dengan volume di atas rata-rata.",
     });
   }
-  return item(base, "Layak dipertimbangkan", `Harga di zona entry dengan setup ${plan.setupLabel.toLowerCase()} dan batas rugi yang jelas.`, {
+  return item(base, "Layak dipertimbangkan", `Harga di zona entry (${setupName(plan.setupLabel)}) dengan batas rugi yang jelas.`, {
     levels,
     reasons,
     watch: `penutupan harian di bawah ${rp(lv.stopLoss)}, atau harga dibuka di atas maks. entry ${rp(lv.maxEntry)}.`,
     note: ewsRank === 1 ? "Peringatan Dini WATCH: mulai ada tanda pelemahan — gunakan porsi lebih kecil." : null,
   });
+}
+
+/** "Pullback / Pantau EMA 18 (Referensi)" → "pullback ke EMA18"; "Breakout Setup (Referensi)" → "breakout". */
+export function setupName(label: string) {
+  return label
+    .replace(/\s*\(referensi\)/i, "")
+    .replace(/\bsetup\b/gi, "")
+    .replace(/\s*\/\s*pantau\s*/i, " ke ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .replace(/ema ?(\d+)/g, "EMA$1");
 }
 
 // ── Jangka panjang: fundamental + valuasi ──────────────────────────────
@@ -218,7 +230,7 @@ function investasi(a: StockAnalysis, price: PriceCheck, f: StyleFit | undefined,
 
   const levels: GuideLevel[] = [];
   if (isNum(price.fair)) levels.push({ label: "Nilai wajar", value: rp(price.fair) });
-  levels.push({ label: "Harga sekarang", value: `${rp(price.price)} · ${price.label}`, tone: price.tone });
+  levels.push({ label: "Harga penutupan", value: `${rp(price.price)} · ${price.label}`, tone: price.tone });
   const watchFund = "laba turun dua kuartal berturut-turut atau dividen dipangkas — bukan karena harga turun sesaat.";
 
   if (price.status === "unavailable") return item(base, "Tunggu", "Nilai wajar belum dapat dihitung, jadi belum bisa dinilai murah atau mahal.", { levels, reasons, watch: "laporan keuangan berikutnya." });
