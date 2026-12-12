@@ -199,7 +199,7 @@ export default async function StockDetailPage({ params }: Props) {
         {/* Sidebar kanan */}
         <aside aria-label="Ringkasan" className="grid min-w-0 content-start gap-4 md:grid-cols-2 lg:grid-cols-3 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:grid-cols-1">
           <SummaryCard report={report} verdict={analysis.verdict} price={price} guide={guide} />
-          <ProtectionSideCard result={protection} ews={ews} />
+          <ProtectionSideCard result={protection} ews={ews} verdictTone={analysis.verdict.tone} />
           <PriceCheckCard check={price} asOf={closing.lastDate} />
           <TechnicalSideCard report={report} price={stock.price} />
         </aside>

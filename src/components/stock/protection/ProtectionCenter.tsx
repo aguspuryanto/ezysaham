@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, CircleHelp, ExternalLink, FileSearch, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { CorporateItem, ProtectionPillar, ProtectionResult } from "@/lib/protection";
 import type { EwsResult } from "@/lib/ews";
+import type { Tone } from "@/lib/tone";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -389,15 +390,23 @@ function Explanation({ r }: { r: ProtectionResult }) {
 }
 
 /** Kartu ringkas di sidebar: jawaban 30 detik — rendah/tinggi, jumlah peringatan, kelengkapan data. */
-export function ProtectionSideCard({ result: r, ews }: { result: ProtectionResult; ews?: EwsResult | null }) {
+/**
+ * verdictTone = warna Kesimpulan (verdict). Bila Kesimpulan merah tetapi kartu ini tidak, tampilkan penjelasan
+ * agar pemula tidak bingung: kartu ini menilai perusahaannya, Kesimpulan juga menilai risiko memperdagangkan sahamnya.
+ */
+export function ProtectionSideCard({ result: r, ews, verdictTone }: { result: ProtectionResult; ews?: EwsResult | null; verdictTone?: Tone }) {
   const ewsTone = !ews?.level ? "neutral" : ews.level === "NORMAL" ? "good" : ews.level === "WATCH" ? "warn" : "bad";
+  const differs = verdictTone === "bad" && r.tone !== "bad" && r.score != null;
   return (
     <Card className="space-y-3 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Proteksi Investor</h2>
-        <a href="#analisis-proteksi" className="text-xs font-medium text-primary hover:underline">
-          Rincian
-        </a>
+      <div className="space-y-0.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Proteksi Investor</h2>
+          <a href="#analisis-proteksi" className="text-xs font-medium text-primary hover:underline">
+            Rincian
+          </a>
+        </div>
+        <p className="text-[11px] text-muted-foreground">Menilai kesehatan &amp; keterbukaan perusahaannya. Skor makin tinggi makin aman.</p>
       </div>
       <div className="flex items-center gap-3">
         <span className={cn("text-3xl font-bold tabular-nums", TONE_TEXT[r.tone])}>{r.score ?? "–"}</span>
@@ -417,6 +426,12 @@ export function ProtectionSideCard({ result: r, ews }: { result: ProtectionResul
             <li key={t}>{t}</li>
           ))}
         </ul>
+      )}
+      {differs && (
+        <p className="rounded-lg border border-warn/40 bg-warn-soft px-2.5 py-2 text-xs leading-relaxed">
+          <span className="font-semibold">Kenapa berbeda dengan Kesimpulan?</span> Perusahaannya relatif sehat, tetapi sahamnya tetap berisiko
+          diperdagangkan (lihat alasan di Kesimpulan). Untuk keputusan beli, ikuti Kesimpulan.
+        </p>
       )}
       {ews && (
         <a href="#analisis-peringatan" className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs hover:bg-muted/50">

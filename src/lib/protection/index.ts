@@ -374,7 +374,7 @@ export function investorProtection(input: ProtectionInput): ProtectionResult {
     add({ id: "illiquid", level: "MEDIUM", title: "Likuiditas rendah", cause: `Rata-rata transaksi ${formatRupiah(adv, true)}/hari.`, impact: "Sulit menjual dalam jumlah besar tanpa menekan harga, terutama saat pasar panik.", guidance: "Batasi ukuran posisi; gunakan antrean jual bertahap.", source: SRC_EOD, certainty: "computed", detectedAt: priceAsOf });
   }
   if (hsc) {
-    add({ id: "hsc", level: "MEDIUM", title: "Kepemilikan sangat terkonsentrasi (HSC)", cause: `Tercantum di daftar HSC BEI (${HSC_ANNOUNCEMENT.number}).`, impact: "Harga mudah digerakkan segelintir pemegang saham; tidak dihitung di IHSG.", guidance: "Batasi porsi dana; waspadai lonjakan harga tanpa berita.", source: `BEI ${HSC_ANNOUNCEMENT.number}`, certainty: "verified", detectedAt: HSC_ANNOUNCEMENT.date });
+    add({ id: "hsc", level: "HIGH", title: "Kepemilikan sangat terkonsentrasi (HSC)", cause: `Tercantum di daftar HSC BEI (${HSC_ANNOUNCEMENT.number}).`, impact: "Harga mudah digerakkan segelintir pemegang saham; tidak dihitung di IHSG.", guidance: "Batasi porsi dana; waspadai lonjakan harga tanpa berita.", source: `BEI ${HSC_ANNOUNCEMENT.number}`, certainty: "verified", detectedAt: HSC_ANNOUNCEMENT.date });
   } else if (isNum(ff) && ff < 15) {
     add({ id: "lowFreeFloat", level: "MEDIUM", title: "Free float rendah", cause: `Free float ${pct(ff)}.`, impact: "Saham beredar di publik sedikit — harga lebih mudah bergejolak.", guidance: "Batasi ukuran posisi.", source: SRC_PD, certainty: "computed", detectedAt: closeAsOf });
   }

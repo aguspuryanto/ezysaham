@@ -536,7 +536,10 @@ export function stockReport(input: {
   const tied = best ? ranked.filter((x) => x !== best && x.rating === best.rating) : [];
   const risks: string[] = [];
   for (const r of [...a.risk.items].filter((i) => isNum(i.score) && i.score >= 50).sort((x, y) => (y.score ?? 0) - (x.score ?? 0))) {
-    risks.push(`${r.label} (${r.level.toLowerCase()}): ${r.reasons[0]?.text ?? r.description}`);
+    // Likuiditas: HSC/free float menaikkan skor di atas nilai transaksi, jadi alasan itu yang ditampilkan
+    // (mis. "Rp17 M/hari" saja tidak menjelaskan mengapa risikonya sangat tinggi).
+    const lead = r.key === "liquidity" ? (r.reasons.find((x) => /HSC/.test(x.text)) ?? r.reasons.find((x) => /Free float/.test(x.text)) ?? r.reasons[0]) : r.reasons[0];
+    risks.push(`${r.label} (${r.level.toLowerCase()}): ${lead?.text ?? r.description}`);
   }
   if (trap.risk === "tinggi" || trap.risk === "sedang") risks.push(`Risiko jebakan dividen ${trap.risk}.`);
   if (COMMODITY.test(`${stock.industry} ${stock.subSector}`)) risks.push("Laba sangat bergantung pada harga komoditas dunia yang bisa berubah cepat.");

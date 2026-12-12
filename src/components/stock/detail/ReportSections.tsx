@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ExternalLink, LoaderCircle, Sparkles } from "lucide-react";
-import type { EvidenceKind, StockClass } from "@/lib/stockAnalysis";
+import type { EvidenceKind, Statement, StockClass } from "@/lib/stockAnalysis";
 import type { Tone } from "@/lib/tone";
 import type { PriceCheck } from "@/lib/priceCheck";
 import type { StyleGuide } from "@/lib/styleGuide";
@@ -43,8 +43,20 @@ const TREND_LABEL: Record<TrendRead["label"], string> = { Uptrend: "Naik", Downt
 /**
  * Kartu kesimpulan di sidebar: verdict + 4 jawaban singkat + risiko utama. Legenda warna & label bukti di InfoTip.
  */
-export function SummaryCard({ report, verdict, price, guide }: { report: StockReport; verdict: { verdict: StockClass; tone: Tone }; price: PriceCheck; guide?: StyleGuide }) {
+export function SummaryCard({
+  report,
+  verdict,
+  price,
+  guide,
+}: {
+  report: StockReport;
+  verdict: { verdict: StockClass; tone: Tone; reasons?: Statement[] };
+  price: PriceCheck;
+  guide?: StyleGuide;
+}) {
   const best = report.conclusion.best;
+  // reasons[0] = ringkasan skor; reasons[1] = alasan yang menentukan verdict.
+  const mainReason = verdict.reasons?.[1]?.text ?? null;
   const eligible = guide?.eligible.map((g) => g.label) ?? [];
   const rows: { q: string; a: string; tone: Tone }[] = [
     { q: "Keuangan", a: HEALTH_LABEL[report.fundamental.tone], tone: report.fundamental.tone },
@@ -69,6 +81,12 @@ export function SummaryCard({ report, verdict, price, guide }: { report: StockRe
         <StatusChip tone={verdict.tone} className="px-2.5 py-1 text-sm whitespace-normal">
           {VERDICT_PLAIN[verdict.verdict]}
         </StatusChip>
+        {mainReason && (
+          <p className="text-xs text-foreground/85">
+            <span className="font-semibold">Alasan utama:</span> {mainReason}
+          </p>
+        )}
+        <p className="text-[11px] text-muted-foreground">Jawaban akhir halaman ini: menimbang kesehatan perusahaan, harga, dan risiko memperdagangkan sahamnya.</p>
       </div>
       <dl className="divide-y text-[13px]">
         {rows.map((r) => (
