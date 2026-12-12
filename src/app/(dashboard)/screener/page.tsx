@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Info, Loader2 } from "lucide-react";
+import { Info, Loader2, TriangleAlert } from "lucide-react";
 import { fetchStocks } from "@/lib/api";
 import { DIVIDEND_UNIVERSE, fetchTopDividends } from "@/lib/dividends";
 import { SCREENERS, fundamentalScore } from "@/lib/screener";
@@ -36,6 +36,9 @@ const TABS = [
 ] as const;
 
 type TabKey = (typeof TABS)[number]["key"];
+
+/** Tab yang berisi saham yang sudah naik — rawan memicu FOMO, jadi diberi peringatan. */
+const FOMO_TABS: TabKey[] = ["gainer", "momentum", "breakout"];
 
 /** Istilah yang perlu dipahami untuk membaca tiap tab. */
 const TAB_TERMS: Record<TabKey, TermId[]> = {
@@ -103,6 +106,18 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
           </p>
         </div>
       </div> */}
+
+      {FOMO_TABS.includes(tab) && (
+        <p role="note" className="flex gap-2 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-sm">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+          <span>
+            <strong className="font-semibold">Daftar ini berisi saham yang sudah naik.</strong> Momentum harian bisa berbalik cepat,
+            terutama saat pasar sedang merah dan yang naik justru saham kecil. Perhatikan label{" "}
+            <strong className="font-semibold text-down">Gorengan?</strong> dan <strong className="font-semibold text-warn">FOMO</strong>,
+            cek penyebab kenaikan di keterbukaan informasi BEI, dan jangan mengejar harga di akhir lonjakan.
+          </span>
+        </p>
+      )}
 
       {/* Judul & tab tampil langsung; tabel di-stream. key={tab} agar skeleton muncul lagi saat pindah tab
           (Top Dividen butuh fundamental ±150 saham dari Yahoo, bisa beberapa detik saat cache kosong). */}

@@ -2,8 +2,10 @@ import type { StockRow } from "@/components/dashboard/StockTable";
 import type { Stock } from "./types";
 import { isHsc } from "./hsc";
 import { isLikelySuspended } from "./suspension";
+import { riskFlags } from "./screener";
 
 export function toRow(s: Stock, extra?: number | null): StockRow {
+  const risk = riskFlags(s);
   return {
     symbol: s.symbol,
     name: s.name,
@@ -20,6 +22,8 @@ export function toRow(s: Stock, extra?: number | null): StockRow {
     month: s.returns.month == null ? null : Math.round(s.returns.month * 10) / 10,
     ...(isHsc(s.symbol) ? { hsc: true } : {}),
     ...(isLikelySuspended(s) ? { suspended: true } : {}),
+    ...(risk.gorengan.length ? { gorengan: risk.gorengan.join("; ") } : {}),
+    ...(risk.fomo.length ? { fomo: risk.fomo.join("; ") } : {}),
     ...(extra !== undefined ? { extra } : {}),
   };
 }

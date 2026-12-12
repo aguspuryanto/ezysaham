@@ -22,7 +22,55 @@ export interface ScreenerDef {
 const MIN_VALUE = 1_000_000_000; // Rp1 M nilai transaksi harian
 const MIN_PRICE = 50;
 
+/**
+ * Top Momentum juga butuh batas absolut: median nilai transaksi pasar bisa sangat rendah
+ * (±Rp180 juta saat pasar sepi), sehingga "di atas median" saja meloloskan saham tidur.
+ */
+export const MOMENTUM_MIN_VALUE = 2_000_000_000; // Rp2 M
+
 const liquid = (s: Stock, minValue = MIN_VALUE) => s.value >= minValue && s.price >= MIN_PRICE;
+
+/* Ambang label risiko (data snapshot harian, tanpa histori). */
+const GORENGAN_MAX_CAP = 500e9; // kapitalisasi < Rp500 M
+const GORENGAN_MIN_FREE_FLOAT = 10; // free float < 10%
+const GORENGAN_PUMP_MONTH = 50; // naik ≥ 50% sebulan …
+const GORENGAN_MAX_PER = 100; // … tanpa laba yang mendukung (rugi / PER > 100)
+const FOMO_DAY = 15; // % sehari
+const FOMO_WEEK = 25; // % sepekan
+const FOMO_MONTH = 50; // % sebulan
+
+export interface RiskFlags {
+  /** Alasan saham berciri gorengan (kosong = tidak terdeteksi) */
+  gorengan: string[];
+  /** Alasan harga sudah naik terlalu cepat (rawan FOMO) */
+  fomo: string[];
+}
+
+const fmtPct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")}%`;
+
+/**
+ * Label risiko cepat untuk tabel screener. Berbasis data snapshot saja, jadi bersifat
+ * peringatan awal — bukan bukti manipulasi. Analisis lengkap ada di halaman detail saham.
+ */
+export function riskFlags(s: Stock): RiskFlags {
+  const gorengan: string[] = [];
+  const fomo: string[] = [];
+  const month = s.returns.month;
+  const week = s.returns.week;
+
+  if (s.marketCap > 0 && s.marketCap < GORENGAN_MAX_CAP) gorengan.push("kapitalisasi di bawah Rp500 M");
+  if (s.freeFloat != null && s.freeFloat > 0 && s.freeFloat < GORENGAN_MIN_FREE_FLOAT)
+    gorengan.push(`free float hanya ${s.freeFloat.toFixed(1).replace(".", ",")}%`);
+  const noEarnings = s.peRatio == null || s.peRatio <= 0 || s.peRatio > GORENGAN_MAX_PER;
+  if (month != null && month >= GORENGAN_PUMP_MONTH && noEarnings)
+    gorengan.push(`naik ${fmtPct(month)} sebulan tanpa laba yang mendukung`);
+
+  if (s.change >= FOMO_DAY) fomo.push(`naik ${fmtPct(s.change)} hari ini`);
+  if (week != null && week >= FOMO_WEEK) fomo.push(`${fmtPct(week)} sepekan`);
+  if (month != null && month >= FOMO_MONTH) fomo.push(`${fmtPct(month)} sebulan`);
+
+  return { gorengan, fomo };
+}
 
 /** Posisi harga penutupan dalam rentang harian (0 = di low, 1 = di high). */
 export function closePosition(s: Stock) {
@@ -59,12 +107,12 @@ export const SCREENERS: ScreenerDef[] = [
     title: "Top Momentum",
     short: "Momentum",
     description:
-      "Naik ≥3% hari ini dengan nilai transaksi di atas median pasar, dan performa sepekan positif. Diurutkan dari momentum terkuat.",
+      "Naik ≥3% hari ini dengan nilai transaksi min. Rp2 M dan di atas median pasar, serta performa sepekan positif. Diurutkan dari momentum terkuat.",
     run: (stocks) => {
       const pool = stocks.filter((s) => liquid(s, 0) && s.value > 0);
       const med = median(pool.map((s) => s.value));
       return pool
-        .filter((s) => s.change >= 3 && s.value > med && (s.returns.week ?? 0) > 0)
+        .filter((s) => s.change >= 3 && s.value >= MOMENTUM_MIN_VALUE && s.value > med && (s.returns.week ?? 0) > 0)
         .map((s) => ({ s, score: s.change + (s.returns.week ?? 0) / 2 + Math.log10(s.value / med) * 2 }))
         .sort((a, b) => b.score - a.score)
         .map((x) => x.s);

@@ -141,7 +141,7 @@ export const SCREENER_PROFILE_LABELS: Record<ScreenerProfile, { label: string; d
   },
   momentum: {
     label: "Top Momentum",
-    description: "Saham yang menguat disertai volume di atas median pasar (perhatikan risiko volatilitas).",
+    description: "Saham yang menguat dengan nilai transaksi min. Rp2 M dan di atas median pasar (perhatikan risiko volatilitas).",
   },
   dividend: {
     label: "Dividen Menarik",

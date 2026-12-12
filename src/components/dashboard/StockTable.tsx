@@ -32,6 +32,10 @@ export interface StockRow {
   hsc?: boolean;
   /** Kemungkinan disuspensi BEI (dideteksi dari pola transaksi) */
   suspended?: boolean;
+  /** Alasan berciri saham gorengan (lihat riskFlags) */
+  gorengan?: string;
+  /** Alasan harga sudah naik terlalu cepat (rawan FOMO) */
+  fomo?: string;
 }
 
 type SortKey = "rank" | "symbol" | "price" | "change" | "value" | "marketCap" | "peRatio" | "roe" | "month" | "extra";
@@ -58,6 +62,7 @@ export function StockTable({
   const [hsc, setHsc] = useState<"" | "exclude" | "only">("");
   const [tier, setTier] = useState<"" | CapTierKey>("");
   const [susp, setSusp] = useState<"" | "exclude" | "only">("");
+  const [gor, setGor] = useState<"" | "exclude" | "only">("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>(
     ranked ? { key: "rank", dir: 1 } : { key: "value", dir: -1 },
   );
@@ -66,6 +71,7 @@ export function StockTable({
   const sectors = useMemo(() => [...new Set(rows.map((r) => r.sector))].sort(), [rows]);
   const hasHsc = useMemo(() => rows.some((r) => r.hsc), [rows]);
   const hasSusp = useMemo(() => rows.some((r) => r.suspended), [rows]);
+  const hasGor = useMemo(() => rows.some((r) => r.gorengan), [rows]);
   // Filter liner hanya berguna bila daftar memuat lebih dari satu golongan kapitalisasi
   const hasTiers = useMemo(() => new Set(rows.map((r) => capTier(r.marketCap)?.key ?? "")).size > 1, [rows]);
 
@@ -79,6 +85,8 @@ export function StockTable({
     if (tier) list = list.filter(({ r }) => capTier(r.marketCap)?.key === tier);
     if (susp === "exclude") list = list.filter(({ r }) => !r.suspended);
     else if (susp === "only") list = list.filter(({ r }) => r.suspended);
+    if (gor === "exclude") list = list.filter(({ r }) => !r.gorengan);
+    else if (gor === "only") list = list.filter(({ r }) => r.gorengan);
     if (sort.key !== "rank") {
       const k = sort.key;
       list = [...list].sort((a, b) => {
@@ -94,7 +102,7 @@ export function StockTable({
       list = [...list].reverse();
     }
     return list;
-  }, [rows, q, sector, hsc, tier, susp, sort]);
+  }, [rows, q, sector, hsc, tier, susp, gor, sort]);
 
   const toggleSort = (key: SortKey) => {
     setLimit(PAGE);
@@ -149,9 +157,9 @@ export function StockTable({
         <div
           className={cn(
             "grid gap-2 sm:flex",
-            // Jumlah kontrol di mobile: urutkan + filter yang tampil; 4 kontrol 2×2, 5 kontrol 3+2
-            ["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2", "grid-cols-3"][
-              (sectors.length > 1 ? 1 : 0) + (hasHsc ? 1 : 0) + (hasTiers ? 1 : 0) + (hasSusp ? 1 : 0)
+            // Jumlah kontrol di mobile: urutkan + filter yang tampil; 4 kontrol 2×2, 5–6 kontrol 3 kolom
+            ["grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-2", "grid-cols-3", "grid-cols-3"][
+              (sectors.length > 1 ? 1 : 0) + (hasHsc ? 1 : 0) + (hasTiers ? 1 : 0) + (hasSusp ? 1 : 0) + (hasGor ? 1 : 0)
             ],
           )}
         >
@@ -211,6 +219,23 @@ export function StockTable({
               <option value="">Semua (Suspend)</option>
               <option value="exclude">Tanpa Suspended</option>
               <option value="only">Hanya Suspended</option>
+            </Select>
+          )}
+          {/* Filter "Hindari Gorengan" hanya muncul bila daftar memuat saham berciri gorengan */}
+          {hasGor && (
+            <Select
+              value={gor}
+              onChange={(e) => {
+                setGor(e.target.value as typeof gor);
+                setLimit(PAGE);
+              }}
+              aria-label="Filter saham berciri gorengan"
+              title="Berciri gorengan: kapitalisasi < Rp500 M, free float < 10%, atau naik ≥ 50% sebulan tanpa laba yang mendukung"
+              className="sm:w-44"
+            >
+              <option value="">Semua (Gorengan)</option>
+              <option value="exclude">Hindari Gorengan</option>
+              <option value="only">Hanya Gorengan</option>
             </Select>
           )}
           {/* Pengurutan untuk mobile (desktop memakai header tabel) */}
@@ -275,6 +300,8 @@ export function StockTable({
                       <span className="font-semibold group-hover:text-primary">{r.symbol}</span>
                       {r.suspended && <SuspendedTag />}
                       {r.hsc && <HscTag />}
+                      {r.gorengan && <GorenganTag reason={r.gorengan} />}
+                      {r.fomo && <FomoTag reason={r.fomo} />}
                     </span>
                     <span className="block max-w-56 truncate text-xs text-muted-foreground">{r.name}</span>
                   </Link>
@@ -308,6 +335,8 @@ export function StockTable({
                     {r.symbol}
                     {r.suspended && <SuspendedTag />}
                     {r.hsc && <HscTag />}
+                    {r.gorengan && <GorenganTag reason={r.gorengan} />}
+                    {r.fomo && <FomoTag reason={r.fomo} />}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{r.name}</p>
                 </div>
@@ -387,6 +416,30 @@ function HscTag() {
       className="rounded bg-warn-soft px-1 py-px text-[10px] leading-tight font-semibold text-warn"
     >
       HSC
+    </span>
+  );
+}
+
+/** Label peringatan saham berciri gorengan; alasan ditampilkan lewat title. */
+function GorenganTag({ reason }: { reason: string }) {
+  return (
+    <span
+      title={`Berciri saham gorengan: ${reason}. Harga mudah digerakkan sedikit pihak — bukan bukti manipulasi, tetapi risikonya tinggi untuk pemula.`}
+      className="rounded bg-down-soft px-1 py-px text-[10px] leading-tight font-semibold text-down"
+    >
+      Gorengan?
+    </span>
+  );
+}
+
+/** Label harga sudah naik terlalu cepat; mengingatkan agar tidak mengejar harga. */
+function FomoTag({ reason }: { reason: string }) {
+  return (
+    <span
+      title={`Rawan FOMO: ${reason}. Kenaikan secepat ini sering diikuti koreksi tajam — jangan mengejar harga.`}
+      className="rounded bg-warn-soft px-1 py-px text-[10px] leading-tight font-semibold text-warn"
+    >
+      FOMO
     </span>
   );
 }
