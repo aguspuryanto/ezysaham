@@ -37,6 +37,10 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
+/** Tab yang dinonaktifkan sementara (belum diperlukan). Hapus dari daftar ini untuk menampilkannya lagi. */
+const DISABLED_TABS: ReadonlySet<TabKey> = new Set<TabKey>(["gaya", "qls"]);
+const ACTIVE_TABS = TABS.filter((t) => !DISABLED_TABS.has(t.key));
+
 /** Tab yang berisi saham yang sudah naik — rawan memicu FOMO, jadi diberi peringatan. */
 const FOMO_TABS: TabKey[] = ["gainer", "momentum", "breakout"];
 
@@ -58,7 +62,8 @@ const TAB_TERMS: Record<TabKey, TermId[]> = {
 
 export default async function ScreenerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab: rawTab } = await searchParams;
-  const tab: TabKey = TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "all";
+  // Tab nonaktif (mis. dari tautan lama) kembali ke "Semua".
+  const tab: TabKey = ACTIVE_TABS.some((t) => t.key === rawTab) ? (rawTab as TabKey) : "all";
   const def = SCREENERS.find((s) => s.key === tab);
   const title = tab === "dividend" ? "Top Dividen" : tab === "qls" ? "Quality Screener (QLS)" : tab === "gaya" ? "Layak per Gaya" : (def?.title ?? "Semua Saham");
   const description =
@@ -75,7 +80,7 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
 
       <nav aria-label="Kategori screener" className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
         <div className="flex w-max gap-2">
-          {TABS.map((t) => (
+          {ACTIVE_TABS.map((t) => (
             <Link
               key={t.key}
               href={t.key === "all" ? "/screener" : `/screener?tab=${t.key}`}
