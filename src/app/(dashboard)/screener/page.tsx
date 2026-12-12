@@ -12,6 +12,8 @@ import { runQlsScreen } from "@/lib/qlsScreen";
 import { QlsScreener } from "@/components/quality/QlsScreener";
 import { runStyleScreen } from "@/lib/styleScreen";
 import { StyleScreener } from "@/components/screener/StyleScreener";
+import { runSwingScreen } from "@/lib/swingScreenServer";
+import { SwingScreener } from "@/components/screener/SwingScreener";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/misc";
 import { TermTooltip } from "@/components/ui/TermTooltip";
@@ -24,6 +26,7 @@ const TABS = [
   { key: "all", label: "Semua" },
   { key: "gaya", label: "Layak per Gaya" },
   { key: "qls", label: "Quality (QLS)" },
+  { key: "swing", label: "Swing 10%" },
   { key: "gainer", label: "Top Gainer" },
   { key: "momentum", label: "Momentum" },
   { key: "breakout", label: "Breakout" },
@@ -49,6 +52,7 @@ const TAB_TERMS: Record<TabKey, TermId[]> = {
   all: ["per", "roe", "kapitalisasi", "nilai-transaksi"],
   gaya: ["nilai-transaksi", "momentum", "value-trap"],
   qls: ["qls", "nilai-transaksi", "free-float", "fomo"],
+  swing: ["momentum", "nilai-transaksi", "saham-gorengan", "fomo"],
   gainer: ["ara-arb", "fomo", "nilai-transaksi"],
   momentum: ["momentum", "fomo", "saham-gorengan", "nilai-transaksi"],
   breakout: ["momentum", "fomo", "nilai-transaksi"],
@@ -137,7 +141,9 @@ export default async function ScreenerPage({ searchParams }: { searchParams: Pro
                   ? "Menganalisis kualitas, likuiditas, risiko FOMO & peluang entry seluruh saham likuid…"
                   : tab === "gaya"
                     ? "Menilai kelayakan intraday, swing & jangka panjang seluruh saham likuid…"
-                    : undefined
+                    : tab === "swing"
+                      ? "Mencari setup swing ±10% (tren, ruang naik, stop-loss) dari saham likuid…"
+                      : undefined
             }
           />
         }
@@ -159,6 +165,10 @@ async function ScreenerResults({ tab }: { tab: TabKey }) {
   if (tab === "gaya") {
     const r = await runStyleScreen();
     return <StyleScreener rows={r.rows} universe={r.universe} analyzed={r.analyzed} failed={r.failed} asOf={r.asOf} />;
+  }
+  if (tab === "swing") {
+    const r = await runSwingScreen();
+    return <SwingScreener rows={r.rows} market={r.market} universe={r.universe} analyzed={r.analyzed} failed={r.failed} asOf={r.asOf} />;
   }
   if (tab === "dividend") {
     const picks = await fetchTopDividends(stocks);
