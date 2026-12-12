@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { fetchFundamentals, fetchHistory, fetchIntraday, fetchMarketIndex, fetchMonthlyCloses, fetchQuotes, fetchStock, fetchStocks, periodReturns, withQuotes } from "@/lib/api";
 import { summarizeTechnicals } from "@/lib/indicators";
-import { capTier, fundamentalScore } from "@/lib/screener";
+import { capTier, fundamentalScore, riskFlags } from "@/lib/screener";
 import { fairValues } from "@/lib/valuation";
 import { priceCheck } from "@/lib/priceCheck";
 import { entrySignal } from "@/lib/entrySignal";
@@ -103,6 +103,8 @@ export default async function StockDetailPage({ params }: Props) {
   const tech = summarizeTechnicals(history);
   const score = fundamentalScore(stock);
   const tier = capTier(stock.marketCap);
+  // Label Gorengan?/FOMO — aturan yang sama dengan tabel screener; memakai harga yang ditampilkan di header.
+  const risk = riskFlags(stock);
   const valuation = fairValues(stock, all);
   const signal = entrySignal(stock, fundamentals, valuation.median, tech);
   // Satu status valuasi (Murah/Wajar/Mahal) untuk pilar kesimpulan, kartu samping chart, dan garis chart.
@@ -171,7 +173,7 @@ export default async function StockDetailPage({ params }: Props) {
         <Link href="/screener" className="inline-flex min-h-8 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" /> Kembali ke screener
         </Link>
-        <StockHeader stock={stock} tier={tier} suspension={suspension} isLive={isLive} />
+        <StockHeader stock={stock} tier={tier} suspension={suspension} isLive={isLive} risk={risk} />
       </div>
 
       {/* Dua kolom mulai xl: konten utama (kiri) + sidebar (kanan). Di bawah xl: chart → panduan → sidebar → tab. */}

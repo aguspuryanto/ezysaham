@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Clock } from "lucide-react";
+import { Clock, TriangleAlert } from "lucide-react";
 import type { Stock } from "@/lib/types";
-import type { CapTier } from "@/lib/screener";
+import type { CapTier, RiskFlags } from "@/lib/screener";
 import type { Suspension } from "@/lib/suspension";
 import { sectorHref } from "@/lib/screener";
 import { isHsc } from "@/lib/hsc";
@@ -23,12 +23,17 @@ export function StockHeader({
   tier,
   suspension,
   isLive,
+  risk,
 }: {
   stock: Stock;
   tier: CapTier | null;
   suspension: Suspension | null;
   isLive: boolean;
+  /** Label Gorengan?/FOMO (riskFlags) — sama dengan tabel screener */
+  risk?: RiskFlags;
 }) {
+  const gorengan = risk?.gorengan ?? [];
+  const fomo = risk?.fomo ?? [];
   const ageDays = stock.lastDate ? (Date.now() - new Date(stock.lastDate).getTime()) / 86_400_000 : null;
   const stale = ageDays != null && ageDays > STALE_DAYS;
   // Sub-sektor & industri, tanpa pengulangan (mis. "Bank · Bank")
@@ -66,9 +71,37 @@ export function StockHeader({
                 Suspended
               </Badge>
             )}
+            {gorengan.length > 0 && (
+              <Badge variant="down" title={`Berciri saham gorengan: ${gorengan.join("; ")}. Bukan bukti manipulasi, tetapi risikonya tinggi untuk pemula.`}>
+                <TermTooltip term="saham-gorengan" className="no-underline">Gorengan?</TermTooltip>
+              </Badge>
+            )}
+            {fomo.length > 0 && (
+              <Badge variant="warn" title={`Rawan FOMO: ${fomo.join("; ")}. Kenaikan secepat ini sering diikuti koreksi tajam.`}>
+                <TermTooltip term="fomo" className="no-underline">FOMO</TermTooltip>
+              </Badge>
+            )}
           </div>
           <p className="text-sm text-foreground">{stock.name}</p>
           {sub.length > 0 && <p className="text-xs text-muted-foreground">{sub.join(" · ")}</p>}
+          {(gorengan.length > 0 || fomo.length > 0) && (
+            <p role="note" className="flex max-w-2xl gap-1.5 pt-1 text-xs text-warn">
+              <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+              <span>
+                {gorengan.length > 0 && (
+                  <>
+                    <strong className="font-semibold text-down">Berciri gorengan:</strong> {gorengan.join("; ")}.{" "}
+                  </>
+                )}
+                {fomo.length > 0 && (
+                  <>
+                    <strong className="font-semibold">Rawan FOMO:</strong> {fomo.join("; ")}.{" "}
+                  </>
+                )}
+                Jangan mengejar harga; cek penyebab kenaikan di keterbukaan informasi BEI.
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
