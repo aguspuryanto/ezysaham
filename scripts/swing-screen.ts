@@ -6,7 +6,7 @@
  * Bahan belajar, bukan rekomendasi beli/jual.
  */
 import { normalizeStock } from "../src/lib/normalize";
-import { analyzeSwing, swingEligible, swingMarket, swingPosition, type SwingSetup } from "../src/lib/swingScreen";
+import { analyzeSwing, swingMarket, swingPosition, swingUniverse, type SwingSetup } from "../src/lib/swingScreen";
 import type { Candle, RawStock } from "../src/lib/types";
 
 // Sama dengan src/lib/sources/pasardana.ts (modul itu server-only, tidak bisa diimpor dari skrip).
@@ -40,7 +40,7 @@ const rb = (v: number) => `${v >= 0 ? "+" : "-"}Rp${Math.round(Math.abs(v) / 100
 function line(x: SwingSetup) {
   const p = swingPosition(x, CAPITAL);
   return (
-    `${x.symbol.padEnd(5)} ${x.sector} | ${x.price} (${f(x.change)}%) | nilai Rp${f(x.value / 1e9)} M` +
+    `${x.symbol.padEnd(5)} [${(x.sources ?? []).join("+")}] ${x.sector} | ${x.price} (${f(x.change)}%) | nilai Rp${f(x.value / 1e9)} M` +
     ` | ATR ${f(x.atrPct)}% RSI ${f(x.rsi, 0)} RVOL ${f(x.rvol)} | ${x.breakout ? "BREAKOUT" : `ruang ${f(x.room)}%`}` +
     ` | entry ${x.price} SL ${x.stop} (-${f(x.stopPct)}%) TP ${x.target} R:R ${f(x.rr)} | ${p.lots} lot: ${rb(p.gain)} / ${rb(p.loss)}`
   );
@@ -61,14 +61,15 @@ async function main() {
       } | naik ${m.advancers} · turun ${m.decliners}`,
     );
 
-  const pool = stocks.filter(swingEligible);
-  console.log(`Pool likuid (≥ Rp5 M, non-HSC, non-Gorengan?, non-FOMO): ${pool.length} saham`);
+  const pool = swingUniverse(stocks);
+  console.log(`Semesta Top Gainer ∪ Top Momentum: ${pool.length} saham`);
   const rows: SwingSetup[] = [];
   for (let i = 0; i < pool.length; i += 8) {
     const batch = await Promise.all(
-      pool.slice(i, i + 8).map(async (s) => {
+      pool.slice(i, i + 8).map(async ({ stock: s, sources }) => {
         const c = await candles(`${s.symbol}.JK`);
-        return c ? analyzeSwing(s, c, asOf) : null;
+        const r = c ? analyzeSwing(s, c, asOf) : null;
+        return r && { ...r, sources };
       }),
     );
     for (const row of batch) if (row) rows.push(row);

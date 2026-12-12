@@ -3,14 +3,16 @@ import { calcRSI, calcSMA } from "./indicators";
 import { BUY_FEE_RATE, SELL_FEE_RATE } from "./fees";
 import { isHsc } from "./hsc";
 import { isLikelySuspended } from "./suspension";
-import { riskFlags } from "./screener";
+import { SCREENERS, riskFlags } from "./screener";
 
 /**
  * Screening Swing 10%: saham dengan ruang naik ±10% dalam 1–4 minggu, untuk modal kecil.
  * Murni (tanpa I/O) — dipakai tab screener (lib/swingScreenServer.ts) dan scripts/swing-screen.ts.
  *
- * Kriteria LOLOS:
- *  - pra-saring: nilai transaksi ≥ Rp5 M, harga ≥ Rp50, bukan HSC / Gorengan? / FOMO / suspensi
+ * Semesta: Top Gainer (50 kenaikan tertinggi) ∪ Top Momentum — lihat swingUniverse.
+ *
+ * Kriteria LOLOS (yang gagal tetap ditampilkan beserta alasannya):
+ *  - nilai transaksi ≥ Rp5 M, bukan HSC, tidak berlabel Gorengan? atau FOMO
  *  - tren naik: harga > SMA20 > SMA50
  *  - ATR14 2,5–5,5% (cukup bergerak untuk +10%, tidak terlalu liar), RSI14 < 70
  *  - ruang ke resistance 120 hari ≥ 10%, atau sedang menembusnya (≥ 98% dari resistance)
@@ -38,11 +40,40 @@ export function idxTick(p: number) {
 }
 const floorTick = (p: number) => Math.floor(p / idxTick(p)) * idxTick(p);
 
-/** Pra-saring dari data snapshot, sebelum mengambil riwayat harga. */
-export function swingEligible(s: Stock): boolean {
-  if (s.value < SWING_MIN_VALUE || s.price < SWING_MIN_PRICE || isHsc(s.symbol) || isLikelySuspended(s)) return false;
+/** Jumlah Top Gainer (kenaikan tertinggi) yang ikut dianalisis. */
+export const SWING_GAINER_LIMIT = 50;
+
+export type SwingSource = "gainer" | "momentum";
+
+/**
+ * Semesta screening: Top Gainer (naik hari ini, 50 teratas) ∪ Top Momentum — aturan screener yang sama.
+ * Saham suspensi dan harga < Rp50 dikeluarkan. Urutan: sesuai daftar sumber.
+ */
+export function swingUniverse(stocks: Stock[]): { stock: Stock; sources: SwingSource[] }[] {
+  const run = (key: SwingSource) => SCREENERS.find((d) => d.key === key)!.run(stocks);
+  const gainers = run("gainer").filter((s) => s.change > 0).slice(0, SWING_GAINER_LIMIT);
+  const momentum = run("momentum");
+  const map = new Map<string, { stock: Stock; sources: SwingSource[] }>();
+  for (const [src, list] of [["gainer", gainers], ["momentum", momentum]] as const) {
+    for (const s of list) {
+      if (s.price < SWING_MIN_PRICE || isLikelySuspended(s)) continue;
+      const e = map.get(s.symbol);
+      if (e) e.sources.push(src);
+      else map.set(s.symbol, { stock: s, sources: [src] });
+    }
+  }
+  return [...map.values()];
+}
+
+/** Kriteria risiko dari data snapshot (tanpa riwayat harga). */
+function riskFails(s: Stock): string[] {
+  const out: string[] = [];
+  if (s.value < SWING_MIN_VALUE) out.push(`Nilai transaksi di bawah Rp5 M`);
+  if (isHsc(s.symbol)) out.push("Saham HSC (kepemilikan sangat terkonsentrasi)");
   const flags = riskFlags(s);
-  return !flags.gorengan.length && !flags.fomo.length;
+  if (flags.gorengan.length) out.push(`Berciri gorengan (${flags.gorengan.join("; ")})`);
+  if (flags.fomo.length) out.push(`Rawan FOMO (${flags.fomo.join("; ")})`);
+  return out;
 }
 
 export interface SwingSetup {
@@ -52,6 +83,8 @@ export interface SwingSetup {
   price: number;
   change: number;
   value: number;
+  /** Daftar asal (Top Gainer / Top Momentum); diisi pemanggil */
+  sources?: SwingSource[];
   atrPct: number;
   rsi: number | null;
   /** % jarak ke resistance 120 hari (negatif = sudah di atasnya) */
@@ -91,7 +124,7 @@ export function analyzeSwing(stock: Stock, candles: Candle[], asOf?: string | nu
   const vol20 = calcSMA(bars.slice(0, -1).map((b) => b.volume), 20) ?? 0;
   const rvol = vol20 > 0 ? bars[bars.length - 1].volume / vol20 : 0;
 
-  const fails: string[] = [];
+  const fails: string[] = riskFails(stock);
   if (!(s20 != null && s50 != null && price > s20 && price > s50 && s20 > s50)) fails.push("Belum tren naik");
   if (atrPct < SWING_ATR_MIN) fails.push(`Gerak terlalu lambat (ATR ${fmt(atrPct)}%)`);
   else if (atrPct > SWING_ATR_MAX) fails.push(`Gerak terlalu liar (ATR ${fmt(atrPct)}%)`);

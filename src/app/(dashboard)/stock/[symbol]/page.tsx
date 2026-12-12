@@ -20,6 +20,7 @@ import { analyzeStock } from "@/lib/stockAnalysis";
 import { dividendTrap } from "@/lib/dividendTrap";
 import { stockReport } from "@/lib/stockReport";
 import { buildTradingPlan } from "@/lib/tradingPlan";
+import { analyzeSwing, swingMarket, swingUniverse } from "@/lib/swingScreen";
 import { investorProtection } from "@/lib/protection";
 import { earlyWarning } from "@/lib/ews";
 import { analyzeGuide, eodOnly, sectorWeekReturn } from "@/lib/styleGuidePipeline";
@@ -44,6 +45,7 @@ import { DividendSection } from "@/components/stock/detail/DividendSection";
 import { AnalysisTabs } from "@/components/stock/detail/AnalysisTabs";
 import { VerdictSnapshotRecorder } from "@/components/stock/detail/VerdictSnapshotRecorder";
 import { TradingPlanSection } from "@/components/stock/detail/TradingPlanSection";
+import { SwingPlanCard } from "@/components/stock/detail/SwingPlanCard";
 import { QlsPanel } from "@/components/quality/QlsPanel";
 import { ProtectionCenter, ProtectionSideCard } from "@/components/stock/protection/ProtectionCenter";
 import { EarlyWarningCenter } from "@/components/stock/ews/EarlyWarningCenter";
@@ -132,6 +134,11 @@ export default async function StockDetailPage({ params }: Props) {
   const trap = dividendTrap({ stock: closing, fundamentals, candles: history5y, support: analysis.momentum.snapshot.support });
   // Laporan 5 bagian (docs/ANALISA_SAHAM_AI.md): profil, fundamental, teknikal, gaya investasi, kesimpulan.
   const report = stockReport({ stock: closing, fundamentals, analysis, price, valuation, trap, candles: history, suspension });
+  // Rencana Swing 10% — logika & data (penutupan) yang sama dengan tab Screener "Swing 10%".
+  const swingAsOf = closing.lastDate?.slice(0, 10) ?? null;
+  const swingBase = analyzeSwing(closing, history, swingAsOf);
+  const swingSetup = swingBase && { ...swingBase, sources: swingUniverse(all).find((u) => u.stock.symbol === symbol)?.sources };
+  const swingMkt = swingMarket((ihsg?.points ?? []).filter((p) => !swingAsOf || p.time <= swingAsOf).map((p) => p.value), all);
   const tradingPlan = buildTradingPlan({ stock: closing, currentPrice: stock.price, analysis, qls, report, suspension, candles: history });
   // Investor Protection System (docs/INVESTOR_PROTECTION.md) — deterministik, data EOD.
   const protection = investorProtection({
@@ -255,7 +262,10 @@ export default async function StockDetailPage({ params }: Props) {
                 label: "Rencana transaksi",
                 content: (
                   <div className="space-y-4">
-                    <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} swing={guide.items.find((g) => g.key === "swing")} />
+                    <SwingPlanCard setup={swingSetup} market={swingMkt} asOf={swingAsOf} />
+                    <MoreDetails summary="Rencana lanjutan" hint="Area beli bertahap, target bertingkat & kalkulator posisi — level berbeda dari Swing 10%">
+                      <TradingPlanSection plan={tradingPlan} currentPrice={stock.price} swing={guide.items.find((g) => g.key === "swing")} />
+                    </MoreDetails>
                     <MoreDetails summary="Rincian skor QLS" hint="Skor pendukung; status Swing di atas memakai hasil ini">
                       <QlsPanel result={qls} />
                     </MoreDetails>

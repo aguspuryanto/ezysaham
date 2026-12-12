@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeSwing, idxTick, swingEligible, swingMarket, swingPosition } from "./swingScreen";
+import { analyzeSwing, idxTick, swingMarket, swingPosition, swingUniverse } from "./swingScreen";
 import type { Candle, Stock } from "./types";
 
 function stock(p: Partial<Stock> = {}): Stock {
@@ -30,12 +30,19 @@ function uptrend(n = 120, end = 1000, peak = 1200): Candle[] {
   });
 }
 
-describe("swingEligible", () => {
-  it("menolak saham tidak likuid, gorengan, dan FOMO", () => {
-    expect(swingEligible(stock())).toBe(true);
-    expect(swingEligible(stock({ value: 4e9 }))).toBe(false);
-    expect(swingEligible(stock({ marketCap: 300e9 }))).toBe(false);
-    expect(swingEligible(stock({ change: 20 }))).toBe(false);
+describe("swingUniverse", () => {
+  it("mengambil Top Gainer ∪ Top Momentum dan mencatat asalnya", () => {
+    const flat = Array.from({ length: 10 }, (_, i) => stock({ symbol: `F${i}`, change: 0, value: 1e8 }));
+    const list = swingUniverse([
+      ...flat,
+      stock({ symbol: "GAIN", change: 2, value: 2e9 }), // gainer saja (naik < 3%)
+      stock({ symbol: "BOTH", change: 5, value: 10e9 }), // gainer + momentum
+      stock({ symbol: "TURUN", change: -2, value: 10e9 }),
+    ]);
+    const by = Object.fromEntries(list.map((x) => [x.stock.symbol, x.sources]));
+    expect(by.GAIN).toEqual(["gainer"]);
+    expect(by.BOTH).toEqual(["gainer", "momentum"]);
+    expect(by.TURUN).toBeUndefined();
   });
 });
 
@@ -47,6 +54,12 @@ describe("analyzeSwing", () => {
     expect(r.stopPct).toBeLessThanOrEqual(6);
     expect(r.target % idxTick(r.target)).toBe(0);
     expect(r.rr).toBeGreaterThanOrEqual(2);
+  });
+
+  it("saham berisiko tetap dianalisis tetapi tidak lolos", () => {
+    const r = analyzeSwing(stock({ price: 1000, change: 20, value: 2e9 }), uptrend())!;
+    expect(r.fails.some((f) => /Rawan FOMO/.test(f))).toBe(true);
+    expect(r.fails.some((f) => /Rp5 M/.test(f))).toBe(true);
   });
 
   it("tren turun → gagal kriteria tren", () => {

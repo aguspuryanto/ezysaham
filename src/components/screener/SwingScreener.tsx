@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, SearchX, TriangleAlert, TrendingUp } from "lucide-react";
-import type { SwingMarket, SwingSetup } from "@/lib/swingScreen";
+import type { SwingMarket, SwingSetup, SwingSource } from "@/lib/swingScreen";
 import { swingPosition } from "@/lib/swingScreen";
 import { formatNumber, formatPercent, formatPrice, formatRupiah } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -10,9 +10,24 @@ import { Input, Select } from "@/components/ui/misc";
 import { InfoTip } from "@/components/ui/TermTooltip";
 import { StatusChip } from "@/components/stock/detail/ui";
 
-const CAPITALS = [500_000, 1_000_000, 2_000_000, 5_000_000];
+export const CAPITALS = [500_000, 1_000_000, 2_000_000, 5_000_000];
 
-type Filter = "pass" | "near";
+const SOURCE_LABEL: Record<SwingSource, string> = { gainer: "Top Gainer", momentum: "Top Momentum" };
+
+/** Label asal saham (Top Gainer / Top Momentum). */
+export function Sources({ sources }: { sources?: SwingSource[] }) {
+  if (!sources?.length) return null;
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-1">
+      {sources.map((src) => (
+        <span key={src} className="rounded bg-muted px-1 py-px text-[10px] leading-tight font-semibold text-muted-foreground">
+          {SOURCE_LABEL[src]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 type SortKey = "rr" | "value" | "room";
 
 /** Ringkas rupiah untuk untung/rugi kecil: +Rp57 rb. */
@@ -38,47 +53,21 @@ export function SwingScreener({
   asOf: string | null;
 }) {
   const [capital, setCapital] = useState(1_000_000);
-  const [filter, setFilter] = useState<Filter>("pass");
   const [sort, setSort] = useState<SortKey>("rr");
   const [q, setQ] = useState("");
 
-  const passCount = useMemo(() => rows.filter((r) => !r.fails.length).length, [rows]);
-  const nearCount = useMemo(() => rows.filter((r) => r.fails.length === 1).length, [rows]);
 
   const list = useMemo(() => {
     const term = q.trim().toUpperCase();
+    // Semua saham yang dianalisis; yang lolos di atas, lalu yang paling sedikit gagal kriteria.
     return rows
-      .filter((r) => (filter === "pass" ? !r.fails.length : r.fails.length <= 1))
       .filter((r) => !term || r.symbol.includes(term) || r.name.toUpperCase().includes(term))
       .sort((a, b) => a.fails.length - b.fails.length || (sort === "rr" ? b.rr - a.rr : sort === "value" ? b.value - a.value : b.room - a.room));
-  }, [rows, filter, sort, q]);
+  }, [rows, sort, q]);
 
   return (
     <div className="space-y-4">
       <MarketBanner market={market} />
-
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
-        <button
-          type="button"
-          onClick={() => setFilter("pass")}
-          aria-pressed={filter === "pass"}
-          className={cn("rounded-xl border bg-card p-3 text-left shadow-xs transition-colors", filter === "pass" ? "border-primary ring-1 ring-primary" : "hover:border-foreground/30")}
-        >
-          <p className="text-sm font-semibold">Lolos semua kriteria</p>
-          <p className="mt-1 text-xl font-bold text-up tabular-nums">{passCount}</p>
-          <p className="text-[11px] text-muted-foreground">setup siap dipertimbangkan</p>
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter("near")}
-          aria-pressed={filter === "near"}
-          className={cn("rounded-xl border bg-card p-3 text-left shadow-xs transition-colors", filter === "near" ? "border-primary ring-1 ring-primary" : "hover:border-foreground/30")}
-        >
-          <p className="text-sm font-semibold">+ Hampir lolos</p>
-          <p className="mt-1 text-xl font-bold text-warn tabular-nums">{nearCount}</p>
-          <p className="text-[11px] text-muted-foreground">gagal 1 kriteria — pantau dulu</p>
-        </button>
-      </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -102,10 +91,8 @@ export function SwingScreener({
       {list.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
           <SearchX className="size-6 text-muted-foreground" aria-hidden />
-          <p className="font-semibold">Belum ada setup swing yang memenuhi semua kriteria</p>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {filter === "pass" ? "Lihat “Hampir lolos” untuk saham yang tinggal menunggu satu syarat. " : ""}Tidak ada setup juga jawaban — menunggu adalah keputusan.
-          </p>
+          <p className="font-semibold">Tidak ada saham yang cocok dengan pencarian</p>
+          <p className="max-w-md text-sm text-muted-foreground">Coba kode atau nama lain.</p>
         </div>
       ) : (
         <>
@@ -131,6 +118,7 @@ export function SwingScreener({
                       <Link href={`/stock/${r.symbol}`} className="font-semibold hover:text-primary">{r.symbol}</Link>
                       <p className="max-w-44 truncate text-xs text-muted-foreground">{r.name}</p>
                       <p className="text-[11px] text-muted-foreground">{formatRupiah(r.value, true)}/hari</p>
+                      <Sources sources={r.sources} />
                     </td>
                     <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
                       <p className="font-semibold">{formatPrice(r.price)}</p>
@@ -161,6 +149,7 @@ export function SwingScreener({
                     <div className="min-w-0">
                       <p className="font-semibold">{r.symbol}</p>
                       <p className="truncate text-xs text-muted-foreground">{r.name}</p>
+                      <Sources sources={r.sources} />
                     </div>
                     <div className="text-right tabular-nums">
                       <p className="font-semibold">{formatPrice(r.price)}</p>
@@ -182,19 +171,20 @@ export function SwingScreener({
       )}
 
       <p className="flex flex-wrap items-center gap-1 text-xs leading-relaxed text-muted-foreground">
-        {list.length} saham ditampilkan · data penutupan {asOf ?? "—"}. Dianalisis {analyzed} dari {universe} saham aktif: hanya yang bertransaksi ≥ Rp5 M dan bukan HSC,
-        Gorengan?, atau FOMO{failed > 0 ? `; ${failed} gagal dimuat` : ""}. Untung/rugi sudah termasuk fee beli 0,15% &amp; jual 0,25%. Bahan belajar, bukan rekomendasi beli/jual.
+        {list.length} saham ditampilkan · data penutupan {asOf ?? "—"}. Sumber: {analyzed} saham dari daftar Top Gainer (50 teratas) dan Top Momentum, dari {universe} saham
+        aktif{failed > 0 ? `; ${failed} gagal dimuat` : ""}. Saham berlabel Gorengan?, FOMO, HSC, atau bertransaksi di bawah Rp5 M tetap ditampilkan, tetapi tidak dianggap lolos.
+        Untung/rugi sudah termasuk fee beli 0,15% &amp; jual 0,25%. Bahan belajar, bukan rekomendasi beli/jual.
         <InfoTip
           icon
           title="Kriteria Swing 10%"
-          body="Tren naik (harga > rata-rata 20 hari > rata-rata 50 hari) · ayunan harian (ATR) 2,5–5,5% · RSI < 70 · ruang ke harga tertinggi 6 bulan ≥ 10% atau sedang menembusnya · stop-loss di bawah titik terendah 10 hari, maksimal 6% · target ±10% bersih · untung:rugi minimal 2:1. Pasang stop-loss sebelum membeli dan jangan pakai seluruh modal di satu saham."
+          body="Nilai transaksi ≥ Rp5 M · bukan HSC, Gorengan?, atau FOMO · tren naik (harga > rata-rata 20 hari > rata-rata 50 hari) · ayunan harian (ATR) 2,5–5,5% · RSI < 70 · ruang ke harga tertinggi 6 bulan ≥ 10% atau sedang menembusnya · stop-loss di bawah titik terendah 10 hari, maksimal 6% · target ±10% bersih · untung:rugi minimal 2:1. Pasang stop-loss sebelum membeli dan jangan pakai seluruh modal di satu saham."
         />
       </p>
     </div>
   );
 }
 
-function MarketBanner({ market }: { market: SwingMarket | null }) {
+export function MarketBanner({ market }: { market: SwingMarket | null }) {
   if (!market) return null;
   const breadth = `${market.advancers} saham naik · ${market.decliners} turun`;
   const ihsg = `IHSG ${formatNumber(market.close, 0)} (${formatPercent(market.changePct)})`;
@@ -219,7 +209,7 @@ function MarketBanner({ market }: { market: SwingMarket | null }) {
   );
 }
 
-function Plan({ r }: { r: SwingSetup }) {
+export function Plan({ r }: { r: SwingSetup }) {
   return (
     <dl className="space-y-0.5 text-xs whitespace-nowrap">
       <div className="flex justify-between gap-3">
@@ -242,7 +232,7 @@ function Plan({ r }: { r: SwingSetup }) {
   );
 }
 
-function Position({ r, capital }: { r: SwingSetup; capital: number }) {
+export function Position({ r, capital }: { r: SwingSetup; capital: number }) {
   const p = swingPosition(r, capital);
   if (!p.lots) return <p className="text-xs text-muted-foreground">1 lot ({formatRupiah(r.price * 100, true)}) melebihi modal</p>;
   return (
@@ -263,7 +253,7 @@ function Position({ r, capital }: { r: SwingSetup; capital: number }) {
   );
 }
 
-function Notes({ r }: { r: SwingSetup }) {
+export function Notes({ r }: { r: SwingSetup }) {
   return (
     <div className="space-y-1">
       {r.fails.length > 0 ? (
